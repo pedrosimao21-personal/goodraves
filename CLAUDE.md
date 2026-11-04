@@ -52,12 +52,6 @@ and pushing still happens only when the user asks.
 or editing code. Other people push to `main` too, so a stale checkout means working against
 old code, missing schema/migration changes, and a rejected push at the end.
 
-Git operations authenticate as the personal GitHub account **`MRVDH`** automatically — this
-is configured at the git level (a `gitdir:` `includeIf` in `~/.gitconfig` points at
-`~/.config/git/personal`, whose credential helper always serves the `MRVDH` token via
-`gh auth token --user MRVDH`). It applies to every operation (push/pull/fetch/clone) with no
-account switching, so just commit and push normally.
-
 ## Keeping docs current
 
 When you change code, update the docs it's mirrored in — in the same change. A Stop

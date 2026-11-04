@@ -56,6 +56,7 @@ npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts [--dry-run] [--l
 npx tsx --env-file=.env.local scripts/backfill-festival-schedules.ts [--dry-run] [--limit N] # Re-read RA festivals' days and clock times; overnight parties count as one day
 node scripts/generate-brand-icons.mjs  # Regenerate public/icon.svg, favicon.ico and the app/touch icons from the master mark in the script
 npx tsx --env-file=.env scripts/repair-pf-merges.ts [--dry-run] # One-off: un-merge separate Partyflock parties, drop stale merge records, add subtitles to names
+npx tsx --env-file=.env scripts/dedupe-b2b-sets.ts [--dry-run]  # Remove duplicate B2B sets (same festival + members) and decode HTML entities in set names
 npx tsx --env-file=.env.local scripts/backfill-festival-countries.ts [--dry-run]   # Backfill country_code/country_name on pre-existing rows
 ```
 

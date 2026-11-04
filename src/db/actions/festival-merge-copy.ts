@@ -74,13 +74,18 @@ export async function copyGenres(loserId: string, winnerId: string): Promise<voi
     .onConflictDoNothing();
 }
 
+/** Order-independent identity of a B2B set: its sorted member artist ids. */
+function toMemberKey(artistIds: string[]): string {
+  return [...artistIds].sort().join(",");
+}
+
 /**
- * Copy B2B sets (+ members), deduped on `originalArtistName` — the table has
- * no unique constraint, so a blind copy would duplicate any set that already
- * exists on the winner (e.g. both rows independently split the same B2B act).
+ * Carries users' ratings of loser B2B sets over to their winner counterparts:
+ * the new copy, or the winner set with the same members when the loser set was
+ * a duplicate. A rating the user already has on the winner set is kept.
  */
-/** Carries users' ratings of copied B2B sets over to the copies, which have new ids. */
 async function copyB2bSetRatings(copies: { fromId: string; toId: string }[]): Promise<void> {
+  if (copies.length === 0) return;
   const rows = await db
     .select()
     .from(userB2bSetRatings)
@@ -93,6 +98,12 @@ async function copyB2bSetRatings(copies: { fromId: string; toId: string }[]): Pr
   if (inserts.length > 0) await db.insert(userB2bSetRatings).values(inserts).onConflictDoNothing();
 }
 
+/**
+ * Copy B2B sets (+ members and ratings), deduped on the set's members rather
+ * than its name. Sources label the same act differently ("A & B" from
+ * Partyflock, "A x B" or "A b2b B" from FestivalFans), so a name check lets the
+ * same set through twice. The table has no unique constraint to catch it either.
+ */
 export async function copyB2bSets(loserId: string, winnerId: string): Promise<void> {
   const [loserSets, winnerSets] = await Promise.all([
     db.select().from(festivalB2bSets).where(eq(festivalB2bSets.festivalId, loserId)),
@@ -100,40 +111,66 @@ export async function copyB2bSets(loserId: string, winnerId: string): Promise<vo
   ]);
   if (loserSets.length === 0) return;
 
-  const winnerNames = new Set(winnerSets.map((s) => s.originalArtistName));
-  const setsToCopy = loserSets.filter((s) => !winnerNames.has(s.originalArtistName));
-  if (setsToCopy.length === 0) return;
-
-  const loserSetIds = setsToCopy.map((s) => s.id);
+  const allSetIds = [...loserSets, ...winnerSets].map((s) => s.id);
   const memberRows = await db
     .select()
     .from(festivalB2bSetMembers)
-    .where(inArray(festivalB2bSetMembers.b2bSetId, loserSetIds));
+    .where(inArray(festivalB2bSetMembers.b2bSetId, allSetIds));
   const membersBySetId = new Map<string, { artistId: string; position: number }[]>();
   for (const m of memberRows) {
     const list = membersBySetId.get(m.b2bSetId) ?? [];
     list.push({ artistId: m.artistId, position: m.position });
     membersBySetId.set(m.b2bSetId, list);
   }
+  const keyOf = (setId: string) =>
+    toMemberKey((membersBySetId.get(setId) ?? []).map((m) => m.artistId));
 
+  // Seeded with the winner's sets; each copied set is added so two loser sets
+  // with the same members are copied only once.
+  const seenKeys = new Set(winnerSets.map((s) => keyOf(s.id)));
+  const setsToCopy = loserSets.filter((s) => {
+    const key = keyOf(s.id);
+    if (key === "" || seenKeys.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
+
+  const winnerIdByKey = new Map(winnerSets.map((s) => [keyOf(s.id), s.id]));
+  if (setsToCopy.length > 0) {
+    const newIds = await insertSetCopies(setsToCopy, winnerId, membersBySetId);
+    setsToCopy.forEach((s, i) => winnerIdByKey.set(keyOf(s.id), newIds[i]));
+  }
+
+  await copyB2bSetRatings(
+    loserSets.flatMap((s) => {
+      const toId = winnerIdByKey.get(keyOf(s.id));
+      return keyOf(s.id) !== "" && toId ? [{ fromId: s.id, toId }] : [];
+    })
+  );
+}
+
+/** Inserts copies of the given sets (+ members) on the winner; returns the new ids in input order. */
+async function insertSetCopies(
+  sets: { id: string; originalArtistName: string }[],
+  winnerId: string,
+  membersBySetId: Map<string, { artistId: string; position: number }[]>
+): Promise<string[]> {
   // New rows get fresh UUIDs (defaultRandom), so a plain multi-row INSERT with
   // RETURNING preserves order for zipping ids back to their source set.
   const newSetRows = await db
     .insert(festivalB2bSets)
-    .values(setsToCopy.map((s) => ({ festivalId: winnerId, originalArtistName: s.originalArtistName })))
+    .values(sets.map((s) => ({ festivalId: winnerId, originalArtistName: s.originalArtistName })))
     .returning({ id: festivalB2bSets.id });
-  await copyB2bSetRatings(setsToCopy.map((s, i) => ({ fromId: s.id, toId: newSetRows[i].id })));
 
-  const memberInserts = setsToCopy.flatMap((s, i) =>
+  const memberInserts = sets.flatMap((s, i) =>
     (membersBySetId.get(s.id) ?? []).map((m) => ({
       b2bSetId: newSetRows[i].id,
       artistId: m.artistId,
       position: m.position,
     }))
   );
-  if (memberInserts.length > 0) {
-    await db.insert(festivalB2bSetMembers).values(memberInserts);
-  }
+  if (memberInserts.length > 0) await db.insert(festivalB2bSetMembers).values(memberInserts);
+  return newSetRows.map((r) => r.id);
 }
 
 /**

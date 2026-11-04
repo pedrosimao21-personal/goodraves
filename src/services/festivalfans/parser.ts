@@ -173,14 +173,14 @@ function rebuildOriginalName(
     if (i < links.length - 1) {
       const currentEnd = line.indexOf(links[i]) + links[i].length;
       const nextStart = line.indexOf(links[i + 1], currentEnd);
-      const connector = line.slice(currentEnd, nextStart).replace(/<[^>]+>/g, "").trim();
+      const connector = decodeHtmlEntities(line.slice(currentEnd, nextStart).replace(/<[^>]+>/g, "")).trim();
       parts.push(` ${connector} `);
     }
   }
 
   // Capture trailing text after the last link (e.g. " House Set")
   const lastLinkEnd = line.lastIndexOf(links[links.length - 1]) + links[links.length - 1].length;
-  const trailingText = line.slice(lastLinkEnd).replace(/<[^>]+>/g, "").trim();
+  const trailingText = decodeHtmlEntities(line.slice(lastLinkEnd).replace(/<[^>]+>/g, "")).trim();
   if (trailingText) {
     parts.push(` ${trailingText}`);
   }

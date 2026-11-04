@@ -180,6 +180,8 @@ export async function findExistingFestivalByNameDate(
 /**
  * Create B2B set records for a festival from parsed b2b lineup entries.
  * Each entry creates a `festivalB2bSets` row and corresponding member rows.
+ * Member ids are deduped (two names can resolve to one artist): a repeated id
+ * would break the members primary key and fail the insert for every set.
  */
 export async function createB2bSets(
   festivalId: string,
@@ -189,7 +191,7 @@ export async function createB2bSets(
   const validEntries = b2bEntries
     .map((entry) => ({
       entry,
-      memberIds: entry.members.map((name) => nameToId[name]).filter(Boolean),
+      memberIds: [...new Set(entry.members.map((name) => nameToId[name]).filter(Boolean))],
     }))
     .filter(({ memberIds }) => memberIds.length >= 2);
 

@@ -380,11 +380,13 @@ export function parsePFEventPage(html: string): ParsedPFEvent {
       if (seenEntries.has(dedupeKey)) continue;
       seenEntries.add(dedupeKey);
 
-      if (group.length === 1) {
-        lineup.push({ type: "solo", name: group[0] });
+      // A timeslot can list the same artist twice; that is one solo act, not a B2B.
+      const members = [...new Set(group)];
+      if (members.length === 1) {
+        lineup.push({ type: "solo", name: members[0] });
       } else {
-        const originalName = group.join(" & ");
-        lineup.push({ type: "b2b", originalName, members: group });
+        const originalName = members.join(" & ");
+        lineup.push({ type: "b2b", originalName, members });
       }
     }
 

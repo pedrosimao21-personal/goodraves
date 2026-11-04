@@ -48,10 +48,15 @@ Commit and push **directly to `main`** — this is the preferred workflow. Do no
 feature branch or open a pull request unless the user explicitly asks for one. Committing
 and pushing still happens only when the user asks.
 
-Push as the personal GitHub account **`MRVDH`**, not the work account `MRVDH-DEPT`. Use the
-`/push` command — it switches accounts, commits, pushes, and restores the previous account.
-A PreToolUse guard (`.claude/hooks/guard-push-account.sh`) blocks any `git push` while
-`MRVDH-DEPT` is the active `gh` account.
+**Pull before starting any task:** run `git pull --rebase --autostash` first, before reading
+or editing code. Other people push to `main` too, so a stale checkout means working against
+old code, missing schema/migration changes, and a rejected push at the end.
+
+Git operations authenticate as the personal GitHub account **`MRVDH`** automatically — this
+is configured at the git level (a `gitdir:` `includeIf` in `~/.gitconfig` points at
+`~/.config/git/personal`, whose credential helper always serves the `MRVDH` token via
+`gh auth token --user MRVDH`). It applies to every operation (push/pull/fetch/clone) with no
+account switching, so just commit and push normally.
 
 ## Keeping docs current
 

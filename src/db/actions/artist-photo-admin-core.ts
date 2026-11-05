@@ -4,6 +4,7 @@ import { artists } from "@/db/schema";
 import { parsePhotoLink } from "@/lib/photo-link";
 import { lookupRAArtistBySlug } from "@/services/ra/artist-profile";
 import { spotifyGetArtist } from "@/services/spotify/client";
+import { clearMirroredPhoto, mirrorArtistPhoto } from "./artist-photo-mirror-core";
 
 /** The rest of the artist data derived from a Spotify link, dropped when an admin points the artist at a different one. */
 const DERIVED_FROM_SPOTIFY_LINK = {
@@ -19,6 +20,18 @@ const MANUAL_PHOTO = { imageSource: "manual", imageLocked: true } as const;
 
 async function setPhoto(artistId: string, fields: Partial<typeof artists.$inferInsert>): Promise<void> {
   await db.update(artists).set(fields).where(eq(artists.id, artistId));
+  if (fields.imageUrl === undefined) return;
+  await syncPhotoCopy(artistId, fields.imageUrl);
+}
+
+/**
+ * Keeps our own copy in step with the photo just set: the old copy goes, and a new photo is copied
+ * straight away. If that fails the original still shows and the daily cron copies it later.
+ */
+async function syncPhotoCopy(artistId: string, imageUrl: string | null): Promise<void> {
+  await clearMirroredPhoto(artistId);
+  if (!imageUrl) return;
+  await mirrorArtistPhoto({ id: artistId, imageUrl, mirroredImageUrl: null, imageSource: "manual", imageLocked: true });
 }
 
 /**

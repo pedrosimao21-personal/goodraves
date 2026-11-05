@@ -1,5 +1,6 @@
 /** Query behind getMostFollowedArtists (most-followed-artists.ts). */
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { artists, festivalArtists, festivals, userArtistFollows } from "@/db/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
@@ -22,10 +23,10 @@ export type MostFollowedArtist = {
 export async function queryMostFollowed(today: string): Promise<MostFollowedArtist[]> {
   const followerCount = sql<number>`count(*)::int`;
   const top = await db
-    .select({ artistId: artists.id, name: artists.name, imageUrl: artists.imageUrl, followerCount })
+    .select({ artistId: artists.id, name: artists.name, imageUrl: artistPhotoUrl, followerCount })
     .from(userArtistFollows)
     .innerJoin(artists, eq(artists.id, userArtistFollows.artistId))
-    .groupBy(artists.id, artists.name, artists.imageUrl)
+    .groupBy(artists.id, artists.name, artists.imageUrl, artists.mirroredFrom, artists.mirroredImageUrl)
     .orderBy(desc(followerCount), artists.name)
     .limit(LIST_LIMIT);
   if (top.length === 0) return [];

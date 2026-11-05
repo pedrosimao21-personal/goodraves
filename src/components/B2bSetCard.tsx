@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useState, lazy, Suspense, Fragment } from 'react'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import Link from 'next/link'
 import { useUserDataActions } from '@/context/UserDataContext'
 import type { B2bSetData } from '@/context/user-data-state'
@@ -14,7 +14,10 @@ const B2bMembersModal = lazy(() => import('./B2bMembersModal'))
 
 /** Up to three member avatars fit the square; more members still list by name. */
 const MAX_AVATARS = 3
-const AVATAR_SIZE = 160
+// Each member is a full-height slice of the square card, cut from a square photo, so the photo must be
+// as tall as the card: request the same size as an artist card (ArtistCard), not the slice's width.
+const AVATAR_SIZE = 240
+const AVATAR_SIZES = '(max-width: 640px) 50vw, 240px'
 
 interface B2bSetCardProps {
   b2bSet: B2bSetData
@@ -52,7 +55,7 @@ const B2bSetCard = memo(function B2bSetCard({ b2bSet, eventId, spotifyData, canR
             return (
               <span key={member.artistId} className={styles.member}>
                 {memberImage ? (
-                  <Image className={styles.memberImage} src={memberImage} alt="" width={AVATAR_SIZE} height={AVATAR_SIZE} quality={85} sizes="120px" />
+                  <Image className={styles.memberImage} src={memberImage} alt="" width={AVATAR_SIZE} height={AVATAR_SIZE} quality={85} sizes={AVATAR_SIZES} />
                 ) : (
                   <span className={`display ${styles.monogram}`}>{member.artistName[0]}</span>
                 )}

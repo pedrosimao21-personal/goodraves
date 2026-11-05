@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import Link from 'next/link'
 import FollowButton from '@/components/FollowButton'
 import { getMostFollowedArtists } from '@/db/actions/most-followed-artists'

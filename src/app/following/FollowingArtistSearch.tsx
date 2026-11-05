@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import FollowButton from '@/components/FollowButton'
 import { SearchIcon } from '@/components/icons'
 import { searchArtists, type ArtistSearchResult } from '@/db/actions/artist-search'

@@ -1,5 +1,6 @@
 "use server";
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { artists } from "@/db/schema";
@@ -22,7 +23,7 @@ const getCachedPopularArtists = unstable_cache(
       .select({
         id: artists.id,
         name: artists.name,
-        imageUrl: artists.imageUrl,
+        imageUrl: artistPhotoUrl,
         spotifyFollowers: artists.spotifyFollowers,
       })
       .from(artists)

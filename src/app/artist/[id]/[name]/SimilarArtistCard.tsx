@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import styles from './ArtistBody.module.css'
 
 const IMAGE_SIZE = 160

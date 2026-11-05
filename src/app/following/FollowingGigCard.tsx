@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useUserDataActions } from '@/context/UserDataContext'
 import type { FollowingGig, GigArtist } from '@/db/actions/following-gig-builder'
 import AttendToggle from '@/components/AttendToggle'

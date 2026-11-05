@@ -1,5 +1,6 @@
 "use server";
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
@@ -134,7 +135,7 @@ async function fetchTimetable(festivalId: string): Promise<TimetableData> {
       endTime: festivalTimetableSlots.endTime,
       artistId: artists.id,
       artistName: artists.name,
-      artistImageUrl: artists.imageUrl,
+      artistImageUrl: artistPhotoUrl,
     })
     .from(festivalTimetableSlots)
     .innerJoin(artists, eq(festivalTimetableSlots.artistId, artists.id))

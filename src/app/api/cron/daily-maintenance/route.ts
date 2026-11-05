@@ -11,12 +11,15 @@ import { pruneNotificationSends } from "@/db/notification-sends";
 import { runNotificationStep } from "@/db/actions/notification-send-core";
 import { SITE_URL } from "@/lib/site";
 import { runArtistPhotoBackfill } from "@/db/actions/artist-photo-core";
+import { runArtistPhotoMirror } from "@/db/actions/artist-photo-mirror-core";
 import { verifySpotifyLinks } from "@/db/actions/spotify-verify-core";
 import { isValidCronBearer } from "@/lib/cron-auth";
 import { toIsoDate, addDays } from "@/lib/dates";
 import {
   PF_AUTOLINK_DAYS_AHEAD,
   PF_AUTOLINK_RECHECK_DAYS,
+  ARTIST_PHOTO_MIRROR_BUDGET_MS,
+  ARTIST_PHOTOS_MIRRORED_PER_DAILY_RUN,
   NOTIFICATION_STEP_BUDGET_MS,
   RA_PHOTOS_PER_DAILY_RUN,
   SPOTIFY_VERIFY_PER_DAILY_RUN,
@@ -61,9 +64,11 @@ function revalidateFestival(festivalId: string): void {
  *      festivals that don't have one yet.
  *   4. Artist photos — look the next artists up on Resident Advisor for a
  *      curated profile photo (artist-photo-core.ts).
- *   5. Notifications — the opt-in reminder and monthly-recap emails that are due
+ *   5. Photo copies — make our own R2 copy of new or changed artist photos
+ *      (artist-photo-mirror-core.ts), a hundred a day at most.
+ *   6. Notifications — the opt-in reminder and monthly-recap emails that are due
  *      (notification-send-core.ts), within the email provider's daily limit.
- *   6. Spotify links — re-verify a few stored Spotify matches against the
+ *   7. Spotify links — re-verify a few stored Spotify matches against the
  *      artist's name, healing wrong ones (spotify-verify-core.ts).
  */
 export async function GET(request: Request) {
@@ -98,6 +103,16 @@ async function runArtistPhotosStep(deadlineMs: number) {
     return { ...summary, errors: summary.errors > 0 ? [`${summary.errors} RA lookups failed`] : [] };
   } catch (err) {
     return { errors: [err instanceof Error ? err.message : String(err)] };
+  }
+}
+
+/** Our own R2 copies of new or changed artist photos. A failure is reported, never blocks the next step. */
+async function runPhotoMirrorStep(deadlineMs: number) {
+  try {
+    const summary = await runArtistPhotoMirror({ limit: ARTIST_PHOTOS_MIRRORED_PER_DAILY_RUN, deadlineMs });
+    return { ...summary, errors: summary.errors };
+  } catch (err) {
+    return { mirrored: 0, errors: [err instanceof Error ? err.message : String(err)] };
   }
 }
 
@@ -145,8 +160,9 @@ async function runMaintenance(origin: string) {
   });
 
   const artistPhotos = await runArtistPhotosStep(Math.min(remaining(startedAt), ARTIST_PHOTOS_BUDGET_MS));
+  const photoMirror = await runPhotoMirrorStep(Math.min(remaining(startedAt), ARTIST_PHOTO_MIRROR_BUDGET_MS));
   const notifications = await runNotificationsStep(origin, Math.min(remaining(startedAt), NOTIFICATION_STEP_BUDGET_MS));
   const spotifyLinks = await runSpotifyVerifyStep(remaining(startedAt));
 
-  return { rateLimitPrune, dedupe, timetables, autoLink, artistPhotos, notifications, spotifyLinks };
+  return { rateLimitPrune, dedupe, timetables, autoLink, artistPhotos, photoMirror, notifications, spotifyLinks };
 }

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useUserDataActions } from '@/context/UserDataContext'
 import RatingSquares from '@/components/rating/RatingSquares'
 import RemoveFestivalSheet from '@/components/RemoveFestivalSheet'

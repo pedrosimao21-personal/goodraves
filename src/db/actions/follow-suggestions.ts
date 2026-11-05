@@ -1,5 +1,6 @@
 "use server";
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { artists, userArtistFollows, userFestivalArtistRatings } from "@/db/schema";
@@ -42,7 +43,7 @@ export async function getFollowSuggestions(): Promise<FollowSuggestion[]> {
     .select({
       artistId: artists.id,
       name: artists.name,
-      imageUrl: artists.imageUrl,
+      imageUrl: artistPhotoUrl,
       timesSeen,
       bestRating,
       upcomingCount,

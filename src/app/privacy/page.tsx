@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Vercel</strong> hosts the site, running in Frankfurt (EU).</li>
           <li><strong>Neon</strong> hosts the database, in Frankfurt (EU).</li>
-          <li><strong>Cloudflare</strong> stores profile photos (in the EU) and delivers them from img.goodraves.com, a domain of ours that sets no cookies. It also runs our domain&apos;s DNS.</li>
+          <li><strong>Cloudflare</strong> stores profile photos and our copies of artist photos (in the EU) and delivers them from img.goodraves.com, a domain of ours that sets no cookies. It also runs our domain&apos;s DNS.</li>
           <li><strong>Resend</strong> delivers our emails (confirmation and password-reset links, and the notifications you switch on). It receives your email address and the message text when one is sent.</li>
         </ul>
         <p>

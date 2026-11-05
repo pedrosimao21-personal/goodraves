@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import Link from 'next/link'
 import type { B2bSetData } from '@/context/user-data-state'
 import Sheet from './Sheet'

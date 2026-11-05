@@ -60,11 +60,11 @@ export function photoKeyFromUrl(url: string): string | null {
 }
 
 /** Stores a photo. The name is never reused; the cache lifetime is a day so a deleted photo stops being served soon. */
-export async function putPhoto(key: string, body: Uint8Array, contentType: string): Promise<void> {
+export async function putPhoto(key: string, body: Uint8Array, contentType: string, cacheControl: string = AVATAR_CACHE_CONTROL): Promise<void> {
   const config = requireConfig();
   const res = await signedRequest(config, key, {
     method: "PUT",
-    headers: { "Content-Type": contentType, "Cache-Control": AVATAR_CACHE_CONTROL },
+    headers: { "Content-Type": contentType, "Cache-Control": cacheControl },
     body: body as BodyInit,
   });
   if (!res.ok) throw new Error(`R2 upload failed (${res.status})`);

@@ -1,5 +1,6 @@
 "use server";
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { artists, festivals, userArtistFollows, userFestivalArtistRatings, userFestivals, users } from "@/db/schema";
@@ -85,7 +86,7 @@ async function fetchFollowActivity(friendIds: string[], before: Date | null): Pr
       avatarUrl: users.avatarUrl,
       artistId: userArtistFollows.artistId,
       artistName: artists.name,
-      artistImage: artists.imageUrl,
+      artistImage: artistPhotoUrl,
       createdAt: userArtistFollows.createdAt,
     })
     .from(userArtistFollows)

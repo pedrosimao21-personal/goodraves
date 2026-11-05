@@ -1,5 +1,6 @@
 "use server";
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { asc, eq } from "drizzle-orm";
 import { artists, userArtistFollows, users } from "@/db/schema";
@@ -32,7 +33,7 @@ async function fetchFollowedArtists(userId: string) {
     .select({
       artistId: artists.id,
       name: artists.name,
-      imageUrl: artists.imageUrl,
+      imageUrl: artistPhotoUrl,
       followedAt: userArtistFollows.createdAt,
     })
     .from(userArtistFollows)

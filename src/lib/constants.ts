@@ -164,6 +164,22 @@ export const SPOTIFY_VERIFY_MAX_CONSECUTIVE_FAILURES = 5;
 /** Artists the daily maintenance cron looks up on RA per run. */
 export const RA_PHOTOS_PER_DAILY_RUN = 120;
 
+/**
+ * Our own copies of artist photos (R2): sizes, how many the daily cron makes, and how long a failed one
+ * waits. Writes stay far below R2's free 1M a month: the first copy of ~7,200 photos is done by a
+ * script, the cron only handles new or changed ones.
+ */
+export const ARTIST_PHOTO_SIZE = 512;
+export const ARTIST_PHOTO_SMALL_SIZE = 128;
+export const ARTIST_PHOTO_QUALITY = 82;
+export const ARTIST_PHOTO_CACHE_CONTROL = "public, max-age=31536000, immutable";
+export const ARTIST_PHOTOS_MIRRORED_PER_DAILY_RUN = 100;
+export const ARTIST_PHOTO_MIRROR_BUDGET_MS = 50_000;
+export const ARTIST_PHOTO_MIRROR_DELAY_MS = 300;
+export const ARTIST_PHOTO_MIRROR_RETRY_DAYS = 7;
+export const ARTIST_PHOTO_FETCH_TIMEOUT_MS = 15_000;
+export const ARTIST_PHOTO_MAX_SOURCE_BYTES = 15 * 1024 * 1024;
+
 // Re-reading RA event dates/times (festival-ra-schedule-core.ts).
 export const RA_SCHEDULE_REQUEST_DELAY_MS = 300; // gap between successive RA requests in a batch
 export const RA_SCHEDULE_MAX_CONSECUTIVE_FAILURES = 5; // a batch stops after this many empty RA answers in a row

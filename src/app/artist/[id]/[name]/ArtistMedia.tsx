@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useRef, useState } from 'react'
 import { PauseIcon, PlayIcon } from '@/components/icons'
 import { formatPlaycount } from './format-counts'

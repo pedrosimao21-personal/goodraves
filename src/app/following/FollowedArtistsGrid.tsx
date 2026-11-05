@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import FollowButton from '@/components/FollowButton'
 import type { FollowedArtist } from '@/db/actions/following-feed'
 import { formatDate } from '@/lib/format-date'

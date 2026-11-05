@@ -34,6 +34,7 @@ npx tsx --env-file=.env scripts/dedupe-b2b-sets.ts [--dry-run]  # Remove duplica
 npx tsx --env-file=.env.local scripts/backfill-festival-countries.ts [--dry-run]   # Backfill country_code/country_name on pre-existing rows
 npx tsx --env-file=.env --env-file=.env.local scripts/refresh-spotify-matches.ts [--dry-run] [--limit <n>] # Re-verify stored Spotify artist matches (stamps spotify_verified_at; daily cron step too)
 npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts [--dry-run] [--limit <n>] # Give artists a Resident Advisor profile photo, RA first then Spotify (daily cron step too)
+npx tsx --env-file=.env.local scripts/mirror-artist-photos.ts [--limit <n>] [--name <text>] [--minutes <n>] # Make our own R2 copy (512 + 128 px WebP) of artist photos that have none (daily cron step too)
 npx tsx --env-file=.env.local scripts/backfill-festival-schedules.ts [--dry-run] [--limit <n>] # Re-read RA festivals' days + clock times (overnight parties become one day; rescheduled dates fixed)
 ```
 
@@ -79,7 +80,7 @@ endpoints for app data. Mutations and reads live as `"use server"` functions in
 registration, the profile photo upload (`avatar`), the logged-out email flows (`email/verify`, `password-reset/*`, `unsubscribe`, which is authorised by a signed token), and the `cron/` routes (scheduled jobs triggered by Vercel Cron, gated by a
 `CRON_SECRET` bearer token — see `vercel.json`: `import-pf-agenda` at 04:00, then
 `daily-maintenance` at 06:00 — prune old `rate_limit_counters` rows (they hold IPs), dedupe, timetable re-sync for the next 2 weeks, timetable
-auto-link, RA artist photos, opt-in reminder/recap emails, Spotify match re-verification; Hobby-plan crons may fire up to 59 min late, hence the gap). Every server action must:
+auto-link, RA artist photos, artist photo copies in R2, opt-in reminder/recap emails, Spotify match re-verification; Hobby-plan crons may fire up to 59 min late, hence the gap). Every server action must:
 1. Call `requireAuth()` (or `requireAdmin()`) from `festival-helpers.ts` to verify the session.
 2. Use the Drizzle query builder against `db` from `src/db/index.ts`.
 3. Return plain serializable objects.
@@ -145,7 +146,7 @@ Partyflock party for timetable import, independent of `source`; `lineup_checked_
 pre-existing rows; `pf_link_checked_at` throttles the daily cron's Partyflock timetable search;
 `start_time`/`end_time` are the announced clock times (RA), and `end_date` follows "a night belongs to the day it started" —
 see `src/lib/event-schedule.ts`; `times_checked_at` paces the RA re-read in `festival-ra-schedule-core.ts`),
-`artists` (photos: `image_source` is `ra`|`spotify`|`manual`, `image_locked` = an admin fixed it; RA's curated
+`artists` (our own R2 copy of each photo: `mirrored_image_url` (512 px; the 128 px file ends `-128.webp`) made from `mirrored_from`, shown only while it equals `image_url`, so queries read `artistPhotoUrl` from `src/db/artist-image-sql.ts`, never `artists.imageUrl`, and every `<Image>` goes through `src/lib/image-loader.ts`; made by `artist-photo-mirror-core.ts`. Photos: `image_source` is `ra`|`spotify`|`manual`, `image_locked` = an admin fixed it; RA's curated
 profile photo is preferred over Spotify's name match and neither replaces a locked one — see
 `artist-photo-core.ts` and `artist-image-guard.ts`; `ra_photo_checked_at` / `spotify_verified_at` pace the daily jobs),
 `users` (`avatar_url` is the profile photo's public URL in the R2 bucket, one file per user, uploaded through `/api/avatar` and handled in `src/db/avatar-core.ts`; an `email` is only usable for login/password reset once `email_verified_at` is set; emailed confirm/reset links are single-use hashed rows in `auth_tokens`, see `src/db/auth-tokens.ts`), `user_notification_settings` (opt-in reminder/recap switches, off by default) and `notification_sends` (ledger the daily cron claims a message in before sending, so it never repeats one, and counts against the daily send limit — see `notification-send-core.ts`), `festival_artists` (lineup join), `genres`/`artist_genres` (artist↔genre join),

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useFollows } from '@/context/FollowsContext'
 import FollowButton from '@/components/FollowButton'
 import type { FollowSuggestion } from '@/db/actions/follow-suggestions'

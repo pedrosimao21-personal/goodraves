@@ -188,6 +188,13 @@ export const artists = pgTable("artists", {
   // removed the photo, so no automatic lookup replaces it.
   imageSource: text("image_source"),
   imageLocked: boolean("image_locked").default(false).notNull(),
+  // Our own WebP copy of the photo in the R2 bucket (512 px; the 128 px one ends -128.webp), made from
+  // `mirroredFrom` (the imageUrl at that time). Shown only while mirroredFrom === imageUrl; see
+  // src/db/artist-image-sql.ts and src/db/actions/artist-photo-mirror-core.ts.
+  mirroredImageUrl: text("mirrored_image_url"),
+  mirroredFrom: text("mirrored_from"),
+  imageMirroredAt: timestamp("image_mirrored_at", { withTimezone: true }),
+  imageMirrorFailedAt: timestamp("image_mirror_failed_at", { withTimezone: true }),
   spotifyFollowers: integer("spotify_followers"),
   spotifyAlbums: text("spotify_albums"),    // JSON SpotifyAlbum[]
   spotifyFetchedAt: timestamp("spotify_fetched_at", { withTimezone: true }),

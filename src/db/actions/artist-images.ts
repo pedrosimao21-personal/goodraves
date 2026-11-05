@@ -1,5 +1,6 @@
 "use server";
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { inArray, sql } from "drizzle-orm";
 import { artists } from "@/db/schema";
@@ -51,7 +52,7 @@ export async function getArtistsWithImages(
   const rows = await db.select({
     id: artists.id,
     name: artists.name,
-    imageUrl: artists.imageUrl,
+    imageUrl: artistPhotoUrl,
     spotifyId: artists.spotifyId,
     spotifyFetchedAt: artists.spotifyFetchedAt,
     // Compare on lower(name): a plain `name` comparison seq-scans the table,

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { getFriendArtistRatingsForFestival, type FriendArtistRating } from '@/db/actions/friends'
 import type { FeedItem, FestivalFeedItem, FollowFeedItem } from '@/db/actions/friends-feed'
 import RatingSquares from '@/components/rating/RatingSquares'

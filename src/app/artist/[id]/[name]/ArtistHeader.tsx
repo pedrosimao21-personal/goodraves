@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useRouter } from 'next/navigation'
 import type { ArtistData } from '@/db/actions/artists'
 import type { ArtistFollowContext } from '@/db/actions/artist-follow-context'

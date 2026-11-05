@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import RatingSquares from '@/components/rating/RatingSquares'
 import { formatDate } from '@/lib/format-date'
 import styles from './Timeline.module.css'

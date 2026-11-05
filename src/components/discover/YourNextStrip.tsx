@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import Link from 'next/link'
 import { useUserData } from '@/context/UserDataContext'
 import { useMyFestivals } from '@/app/dashboard/_components/use-my-festivals'

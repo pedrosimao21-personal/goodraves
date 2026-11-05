@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import FollowButton from '@/components/FollowButton'
 import RatingSquares from '@/components/rating/RatingSquares'
 import type { RankedArtist } from './use-top-djs-ranking'

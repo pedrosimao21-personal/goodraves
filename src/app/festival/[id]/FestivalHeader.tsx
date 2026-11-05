@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useRouter } from 'next/navigation'
 import AttendToggle from '@/components/AttendToggle'
 import AttendedStatus from './AttendedStatus'

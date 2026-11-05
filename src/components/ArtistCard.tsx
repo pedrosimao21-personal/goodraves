@@ -2,7 +2,7 @@
 
 import { memo, useState, lazy, Suspense } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useUserDataActions } from '../context/UserDataContext'
 import StarRating from './StarRating'
 import RatingSquares from './rating/RatingSquares'

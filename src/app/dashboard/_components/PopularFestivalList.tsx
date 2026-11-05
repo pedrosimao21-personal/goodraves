@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import Link from 'next/link'
 import { useUserData } from '@/context/UserDataContext'
 import { getPopularFestivals } from '@/db/actions/popular-festivals'

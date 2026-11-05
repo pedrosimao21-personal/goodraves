@@ -1,5 +1,6 @@
 "use server";
 
+import { artistPhotoOf, artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { eq, inArray, sql } from "drizzle-orm";
 import { artists, genres, artistGenres } from "@/db/schema";
@@ -149,7 +150,7 @@ function rowToArtistData(row: typeof artists.$inferSelect): ArtistData {
     id: row.id,
     name: row.name,
     spotifyId: row.spotifyId ?? null,
-    imageUrl: row.imageUrl ?? null,
+    imageUrl: artistPhotoOf(row),
     spotifyFollowers: row.spotifyFollowers ?? null,
     spotifyAlbums: parseJsonArray(row.spotifyAlbums, isSpotifyAlbum),
     relatedArtists: parseJsonArray(row.relatedArtists, isRelatedArtist),
@@ -298,7 +299,7 @@ async function enrichWithSimilarImages(data: ArtistData): Promise<ArtistData> {
   // Compare on lower(name) so this hits the case-insensitive unique index
   // instead of seq-scanning artists (there is no btree on the raw name).
   const imageRows = await db
-    .select({ name: artists.name, imageUrl: artists.imageUrl })
+    .select({ name: artists.name, imageUrl: artistPhotoUrl })
     .from(artists)
     .where(inArray(sql`lower(${artists.name})`, similarNames.map(name => name.toLowerCase())))
     .catch(() => []);
@@ -616,7 +617,7 @@ export async function enrichArtistNamesBatch(
   const cachedRows = await db.select({
     id: artists.id,
     name: artists.name,
-    imageUrl: artists.imageUrl,
+    imageUrl: artistPhotoUrl,
     spotifyFetchedAt: artists.spotifyFetchedAt,
     lastfmFetchedAt: artists.lastfmFetchedAt,
   }).from(artists).where(sql`lower(${artists.name}) IN ${lowerNames}`);

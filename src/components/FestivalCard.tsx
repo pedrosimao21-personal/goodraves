@@ -2,7 +2,7 @@
 
 import { useState, useEffect, memo } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/AppImage'
 import { useUserDataActions } from '../context/UserDataContext'
 import { getFestivalCardImage } from '@/db/actions/festivals'
 import { formatDateRange } from '@/lib/format-date'

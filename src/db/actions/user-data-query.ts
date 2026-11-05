@@ -9,6 +9,7 @@
  * the single `auth()` call it already makes for the session provider.
  */
 
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { eq, inArray } from "drizzle-orm";
 import {
@@ -113,7 +114,7 @@ async function fetchArtistGenreData(artistIds: string[]) {
 
   const [rows, genreRows] = await Promise.all([
     db
-      .select({ id: artists.id, name: artists.name, imageUrl: artists.imageUrl })
+      .select({ id: artists.id, name: artists.name, imageUrl: artistPhotoUrl })
       .from(artists)
       .where(inArray(artists.id, artistIds)),
     db

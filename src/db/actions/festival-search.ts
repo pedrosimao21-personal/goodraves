@@ -3,6 +3,7 @@
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
 import { festivals, festivalArtists, artists } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { MAX_QUERY_LENGTH, SEARCH_CACHE_TTL_MS, enforceRateLimit } from "./festival-helpers";
 import {
   RATE_LIMIT_SEARCH_MAX,
@@ -90,7 +91,7 @@ export async function searchFestivalsDB(query: string) {
     )
     SELECT
       ${festivals.id} AS "id",
-      ${festivals.name} AS "name",
+      ${festivalDisplayName} AS "name",
       ${festivals.date} AS "date",
       ${festivals.endDate} AS "endDate",
       ${festivals.location} AS "location",

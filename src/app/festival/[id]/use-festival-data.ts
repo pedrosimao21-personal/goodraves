@@ -108,7 +108,7 @@ export function useFestivalData(id: string, { initialFestival, initialTimetable,
 
     let cancelled = false
     const lineupNames = (event.attractions ?? []).map((a: { name: string }) => a.name).filter(Boolean)
-    ;(getFestivalPlaylist(event.name, lineupNames) as unknown as Promise<FestivalPlaylistData | null>)
+    ;(getFestivalPlaylist(event.sourceName ?? event.name, lineupNames) as unknown as Promise<FestivalPlaylistData | null>)
       .then(data => { if (!cancelled) setPlaylist(data) })
       // The playlist is an optional embed: clearing it hides the section
       // instead of failing the page.

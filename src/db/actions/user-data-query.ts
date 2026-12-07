@@ -23,6 +23,7 @@ import {
   genres,
   artistGenres as artistGenresTable,
 } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { fetchFestivalGenresByIds } from "./festival-genres";
 
 /**
@@ -41,7 +42,7 @@ export async function fetchUserDataForId(userId: string) {
           rating: userFestivals.rating,
           notes: userFestivals.notes,
           publicComment: userFestivals.publicComment,
-          name: festivals.name,
+          name: festivalDisplayName,
           date: festivals.date,
           endDate: festivals.endDate,
           startTime: festivals.startTime,

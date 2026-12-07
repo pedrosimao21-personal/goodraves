@@ -3,6 +3,7 @@
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { festivals } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { gte, lte, gt, and, sql } from "drizzle-orm";
 import { fetchFestivalGenresByIds } from "./festival-genres";
 
@@ -81,7 +82,7 @@ function boundingBox(lat: number, lng: number, radiusKm: number) {
 
 const selectColumns = {
   id: festivals.id,
-  name: festivals.name,
+  name: festivalDisplayName,
   date: festivals.date,
   location: festivals.location,
   imageUrl: festivals.imageUrl,

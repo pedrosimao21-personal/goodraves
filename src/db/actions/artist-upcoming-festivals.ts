@@ -11,6 +11,7 @@
 import { db } from "@/db";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { festivalArtists, festivals, festivalTimetableSlots } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { toIsoDate } from "@/lib/dates";
 
 export type UpcomingLineupRow = {
@@ -48,7 +49,7 @@ export async function fetchUpcomingLineupRows(artistIds: string[], limit: number
     .select({
       artistId: festivalArtists.artistId,
       festivalId: festivals.id,
-      name: festivals.name,
+      name: festivalDisplayName,
       date: festivals.date,
       endDate: festivals.endDate,
       location: festivals.location,

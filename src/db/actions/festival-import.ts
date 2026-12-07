@@ -13,6 +13,18 @@ import {
 } from "./festival-helpers";
 import { RATE_LIMIT_IMPORT_MAX, RATE_LIMIT_WINDOW_MS } from "@/lib/constants";
 import { canonicalizeLineupIds } from "./lineup-canonical";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
+
+/**
+ * The name to store. Pages show a venue night under its display name ("Thuishaven:
+ * Mall Grab, Milion +6", see festival-display-name-sql.ts), and cards and the admin edit
+ * form send that back here. Storing it would replace the source's name with text built
+ * from it, so a name equal to the row's current display name means "unchanged".
+ */
+function resolveStoredName(incomingName: string, existingRow?: { name: string; displayName: string }): string {
+  if (existingRow && incomingName === existingRow.displayName) return existingRow.name;
+  return incomingName;
+}
 
 // ── Upsert a custom festival ──────────────────────────
 export async function upsertFestival(data: {
@@ -37,7 +49,14 @@ export async function upsertFestival(data: {
     throw new Error("Invalid festival data");
   }
 
-  const existingId = await findExistingFestivalByNameDate(data.name, data.date);
+  const [existingRow] = await db
+    .select({ id: festivals.id, name: festivals.name, displayName: festivalDisplayName })
+    .from(festivals)
+    .where(eq(festivals.id, data.id))
+    .limit(1);
+  const name = resolveStoredName(data.name, existingRow);
+
+  const existingId = await findExistingFestivalByNameDate(name, data.date);
   if (existingId && existingId !== data.id) {
     // A festival with this exact name+date already exists under a different
     // id — most often a live search card for something already imported
@@ -57,7 +76,6 @@ export async function upsertFestival(data: {
   // FestivalDetailClient) always re-send data matching what's already
   // stored, so skipping the write here (rather than throwing) is invisible
   // to them — attendance still proceeds against the existing id.
-  const [existingRow] = await db.select({ id: festivals.id }).from(festivals).where(eq(festivals.id, data.id)).limit(1);
   if (existingRow && !(await isUserAdmin(userId))) {
     return { id: data.id };
   }
@@ -66,7 +84,7 @@ export async function upsertFestival(data: {
     .insert(festivals)
     .values({
       id: data.id,
-      name: data.name,
+      name,
       date: data.date,
       endDate: data.endDate ?? null,
       venue: data.venue ?? null,
@@ -81,7 +99,7 @@ export async function upsertFestival(data: {
     .onConflictDoUpdate({
       target: [festivals.id],
       set: {
-        name: data.name,
+        name,
         date: data.date,
         venue: data.venue ?? null,
         location: data.location ?? null,

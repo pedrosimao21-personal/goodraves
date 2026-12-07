@@ -2,6 +2,7 @@
 
 import { db } from "@/db";
 import { festivals } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { sql } from "drizzle-orm";
 
 const NEARBY_SHOWS_LIMIT = 5;
@@ -36,7 +37,7 @@ export async function getNearbyShows(
     const rows = await db
       .select({
         id: festivals.id,
-        name: festivals.name,
+        name: festivalDisplayName,
         date: festivals.date,
         endDate: festivals.endDate,
         location: festivals.location,

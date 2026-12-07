@@ -8,6 +8,7 @@
 
 import { db } from "@/db";
 import { festivalGenres, festivals, genres as genresTable } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { and, eq, gte, or, sql } from "drizzle-orm";
 
 const LIST_LIMIT = 5;
@@ -59,7 +60,7 @@ export async function queryTailoredFestivals(
   const rows = await db
     .select({
       id: festivals.id,
-      name: festivals.name,
+      name: festivalDisplayName,
       date: festivals.date,
       endDate: festivals.endDate,
       location: festivals.location,

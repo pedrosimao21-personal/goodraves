@@ -9,6 +9,7 @@
 import { db } from "@/db";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { festivals, userFestivals, users } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { toIsoDate } from "@/lib/dates";
 
 export type FriendsFestival = {
@@ -45,7 +46,7 @@ export async function fetchFriendsUpcomingFestivals(friendIds: string[], limit: 
   const rows = await db
     .select({
       festivalId: festivals.id,
-      name: festivals.name,
+      name: festivalDisplayName,
       date: festivals.date,
       endDate: festivals.endDate,
       imageUrl: festivals.imageUrl,

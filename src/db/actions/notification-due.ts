@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { and, eq, gte, isNotNull, lte, notExists, sql } from "drizzle-orm";
 import { festivals, notificationSends, userFestivals, userNotificationSettings, users } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { addDays, previousMonthOf } from "@/lib/dates";
 import { MONTHLY_RECAP_SEND_DAYS, NEXT_RAVE_REMINDER_DAYS_AHEAD } from "@/lib/constants";
 import type { NotificationKind } from "@/lib/notification-kinds";
@@ -42,7 +43,7 @@ export async function findDueReminders(today: string): Promise<DueReminder[]> {
       userId: users.id,
       email: users.email,
       festivalId: festivals.id,
-      name: festivals.name,
+      name: festivalDisplayName,
       date: festivals.date,
       endDate: festivals.endDate,
       startTime: festivals.startTime,
@@ -87,7 +88,7 @@ export async function findDueRecaps(today: string): Promise<DueRecap[]> {
     .select({
       userId: users.id,
       email: users.email,
-      name: festivals.name,
+      name: festivalDisplayName,
       date: festivals.date,
       rating: userFestivals.rating,
     })

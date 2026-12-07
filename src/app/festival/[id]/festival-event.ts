@@ -12,7 +12,10 @@ export type FestivalEvent = Record<string, any>
 export function transformDbFestival(dbFestival: any): FestivalEvent {
   return {
     id: dbFestival.id,
-    name: dbFestival.name,
+    // What the page shows; a venue night gets its lineup added (festival-display-name-sql.ts).
+    name: dbFestival.displayName ?? dbFestival.name,
+    // The source's own name: the Spotify playlist lookup searches with it.
+    sourceName: dbFestival.name,
     date: dbFestival.date,
     endDate: dbFestival.endDate,
     startTime: dbFestival.startTime,

@@ -9,6 +9,7 @@
 
 import { db } from "@/db";
 import { festivals } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { and, gt, gte, lt, sql, type SQL } from "drizzle-orm";
 import { addDays } from "@/lib/dates";
 
@@ -35,7 +36,7 @@ export type PopularFestivals = { past: PopularList; upcoming: PopularList };
 
 const columns = {
   id: festivals.id,
-  name: festivals.name,
+  name: festivalDisplayName,
   date: festivals.date,
   endDate: festivals.endDate,
   venue: festivals.venue,

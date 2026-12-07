@@ -4,6 +4,7 @@ import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { artists, festivals, userArtistFollows, userFestivalArtistRatings, userFestivals, users } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { requireAuth } from "./festival-helpers";
 import { fetchAcceptedFriendIds } from "./friend-ids";
 
@@ -48,7 +49,7 @@ async function fetchFestivalActivity(friendIds: string[], before: Date | null): 
       username: users.username,
       avatarUrl: users.avatarUrl,
       festivalId: userFestivals.festivalId,
-      festivalName: festivals.name,
+      festivalName: festivalDisplayName,
       festivalDate: festivals.date,
       festivalEndDate: festivals.endDate,
       festivalImage: festivals.imageUrl,

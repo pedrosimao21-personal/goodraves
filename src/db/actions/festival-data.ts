@@ -7,6 +7,7 @@ import {
   festivalArtists,
   artists,
 } from "@/db/schema";
+import { festivalDisplayName } from "@/db/festival-display-name-sql";
 import { requireAuth } from "./festival-helpers";
 // Core (unrated) versions, not the "use server" actions in festival-import-{ra,ff,pf}.ts:
 // getFestival can run in the same server-rendered request as festival-timetable.ts's
@@ -38,14 +39,32 @@ async function fetchLineup(festivalId: string) {
     .where(eq(festivalArtists.festivalId, festivalId));
 }
 
-/** Format lineup rows into the response shape */
+/**
+ * The name the page shows (see festival-display-name-sql.ts). Read after any lineup
+ * re-import, because a venue night's display name is built from its lineup.
+ */
+async function fetchDisplayName(festivalId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ displayName: festivalDisplayName })
+    .from(festivals)
+    .where(eq(festivals.id, festivalId))
+    .limit(1);
+  return row?.displayName ?? null;
+}
+
+/**
+ * Format lineup rows into the response shape. `name` stays the source's own name (the
+ * playlist lookup searches Spotify with it); `displayName` is what the page shows.
+ */
 function formatFestivalWithLineup(
   festival: typeof festivals.$inferSelect,
   lineup: { artistId: string; artistName: string }[],
-  genres: string[]
+  genres: string[],
+  displayName: string | null
 ) {
   return {
     ...festival,
+    displayName: displayName ?? festival.name,
     lineup: lineup.map((r) => ({ id: r.artistId, name: r.artistName })),
     genres,
   };
@@ -106,12 +125,13 @@ async function reimportLineupAndStamp(id: string, ref: FestivalSourceRef) {
     .where(eq(festivals.id, id))
     .returning();
 
-  const [lineup, genres] = await Promise.all([
+  const [lineup, genres, displayName] = await Promise.all([
     fetchLineup(id),
     fetchFestivalGenres(id),
+    fetchDisplayName(id),
   ]);
 
-  return { refreshed, lineup, genres };
+  return { refreshed, lineup, genres, displayName };
 }
 
 /**
@@ -132,10 +152,11 @@ async function backfillImageAndStamp(id: string, ref: FestivalSourceRef) {
 
 export async function getFestival(id: string) {
   // Fetch festival and lineup in parallel since they are independent
-  const [festivalRows, lineup, genres] = await Promise.all([
+  const [festivalRows, lineup, genres, displayName] = await Promise.all([
     db.select().from(festivals).where(eq(festivals.id, id)).limit(1),
     fetchLineup(id),
     fetchFestivalGenres(id),
+    fetchDisplayName(id),
   ]);
 
   let [festival] = festivalRows;
@@ -146,6 +167,7 @@ export async function getFestival(id: string) {
 
   let currentLineup = lineup;
   let currentGenres = genres;
+  let currentDisplayName = displayName;
   const sourceRef = parseFestivalSourceRef(id);
 
   // A festival with no lineup gets re-fetched from its original source, but only
@@ -160,6 +182,7 @@ export async function getFestival(id: string) {
     if (result.refreshed) festival = result.refreshed;
     currentLineup = result.lineup;
     currentGenres = result.genres;
+    currentDisplayName = result.displayName;
   }
 
   // Backfill a missing image from the original source, same re-check guard.
@@ -177,7 +200,7 @@ export async function getFestival(id: string) {
   const withSchedule = await ensureRaSchedule(festival);
   if (withSchedule) festival = withSchedule;
 
-  return formatFestivalWithLineup(festival, currentLineup, currentGenres);
+  return formatFestivalWithLineup(festival, currentLineup, currentGenres, currentDisplayName);
 }
 
 /**
@@ -189,7 +212,7 @@ export async function getFestival(id: string) {
 export async function getFestivalMeta(id: string) {
   const [festival] = await db
     .select({
-      name: festivals.name,
+      name: festivalDisplayName,
       venue: festivals.venue,
       date: festivals.date,
       imageUrl: festivals.imageUrl,
@@ -235,11 +258,12 @@ async function importAndReturn(
     .limit(1);
   if (!importedFestival) return null;
 
-  const [lineup, genres] = await Promise.all([
+  const [lineup, genres, displayName] = await Promise.all([
     fetchLineup(festivalId),
     fetchFestivalGenres(festivalId),
+    fetchDisplayName(festivalId),
   ]);
-  return formatFestivalWithLineup(importedFestival, lineup, genres);
+  return formatFestivalWithLineup(importedFestival, lineup, genres, displayName);
 }
 
 // ── Get all user data (full state load) ────────────────

@@ -138,7 +138,10 @@ Workflow: edit `schema.ts` (ORM types) **and** author a migration
 `migrations/README.md` for the full workflow and the one-time baseline procedure.
 
 Key tables: `festivals` (PK is text like `ra-2403879`; `source` is
-`"ra"|"custom"|"external"|"festivalfans"|"partyflock"`; optional `pf_party_id` links to a
+`"ra"|"custom"|"external"|"festivalfans"|"partyflock"`; `name` is the source's own name and
+is what matching, dedupe and imports read, while queries that feed a page read `festivalDisplayName`
+from `src/db/festival-display-name-sql.ts`, which adds the lineup to a night named after its venue
+("Thuishaven: Mall Grab, Milion +6"), and `upsertFestival` never stores that display name back; optional `pf_party_id` links to a
 Partyflock party for timetable import, independent of `source`; `lineup_checked_at` /
 `image_checked_at` gate the on-demand lineup/image backfills in `getFestival`;
 `country_code`/`country_name` are populated at import time — see

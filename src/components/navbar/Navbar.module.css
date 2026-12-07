@@ -36,7 +36,6 @@
 
 .logoWord {
   font-family: var(--font-display);
-  font-stretch: 68%;
   font-weight: 800;
   font-size: 26px;
   line-height: 1;
@@ -56,9 +55,11 @@
   padding-top: 2px;
   border-bottom: 2px solid transparent;
   color: var(--gr-tx2);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: var(--label-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   transition: color var(--transition-fast);
@@ -158,7 +159,9 @@
     margin-top: -1px;
     border-top: 2px solid transparent;
     color: var(--gr-tx3);
-    font-family: var(--font-mono);
+    font-family: var(--font-label);
+    font-stretch: var(--label-stretch);
+    font-variant-numeric: tabular-nums;
     font-size: 11px;
     letter-spacing: 0.03em;
     text-transform: uppercase;

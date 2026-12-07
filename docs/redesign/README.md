@@ -66,11 +66,13 @@ Primary button in light mode: black background, lime text.
 
 ### Type
 
-- **Display:** Archivo, width 68%, weight 800, uppercase, line-height 0.9. All festival and
-  artist names, uppercase, artists included.
-- **Body:** Archivo 100%, 400, 15px / 1.5.
-- **Mono:** JetBrains Mono 500, 11px, uppercase, 0.08em tracking. Every date, set time,
-  count and label.
+- **Display:** Big Shoulders 800, uppercase, line-height 0.9. All festival and artist names,
+  uppercase, artists included.
+- **Body:** Hanken Grotesk 400, 15px / 1.5.
+- **Labels (the `.mono` class):** Anybody at 118% width, 650, 11px, uppercase, 0.05em
+  tracking, tabular figures. Every date, set time, count and label. Narrow names against wide
+  labels is the contrast the type is built on.
+- The boards below were drawn with Archivo and JetBrains Mono; the type above replaces them.
 - Nothing below 11px. Page titles are 56px desktop / 40px mobile; display sizes above that
   are only for festival and artist names (and the Discover headline).
 - Long names step down a size; subtitles (e.g. "Day 2 · Area V") drop to body type.

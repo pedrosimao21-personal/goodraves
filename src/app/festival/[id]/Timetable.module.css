@@ -161,9 +161,11 @@
   margin-right: 6px;
   padding: 0 4px;
   border: 1px solid currentColor;
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--label-weight);
   letter-spacing: 0.04em;
   vertical-align: 1px;
 }

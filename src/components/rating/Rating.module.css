@@ -42,7 +42,9 @@
   position: absolute;
   left: 7px;
   top: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 16px;
   font-weight: 700;
   line-height: 1;

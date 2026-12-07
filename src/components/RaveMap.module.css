@@ -38,7 +38,9 @@
 .map :global(.leaflet-control-attribution) {
   background: var(--gr-bg);
   color: var(--gr-tx3);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
 }
 

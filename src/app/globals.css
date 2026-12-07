@@ -37,9 +37,13 @@
   --bottom-nav-bg: rgba(11, 11, 12, 0.96);
   --transition-fast: 150ms ease;
 
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --font-display: var(--font-archivo), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: var(--font-hanken-grotesk), system-ui, sans-serif;
+  --font-display: var(--font-big-shoulders), 'Arial Narrow', system-ui, sans-serif;
+  /* Labels: Anybody is variable on width, so every rule that sets the label
+     font also sets --label-stretch; next/font can't pin the width itself. */
+  --font-label: var(--font-anybody), system-ui, sans-serif;
+  --label-stretch: 118%;
+  --label-weight: 650;
 }
 
 /* =============================================
@@ -118,17 +122,19 @@ img {
 /* ── Type primitives (docs/redesign/README.md › Type) ── */
 .display {
   font-family: var(--font-display);
-  font-stretch: 68%;
   font-weight: 800;
   text-transform: uppercase;
   line-height: 0.9;
 }
 
+/* The label style: dates, set times, counts and labels, wide and uppercase. */
 .mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: var(--label-weight);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   line-height: 1.4;
 }
@@ -148,9 +154,11 @@ img {
   display: block;
   margin-bottom: 8px;
   color: var(--gr-tx2);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--label-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -332,9 +340,11 @@ textarea.form-input {
   border: 1px solid var(--gr-line2);
   background: transparent;
   color: var(--gr-tx2);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--label-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -362,9 +372,11 @@ textarea.form-input {
   background: transparent;
   border: 1px solid var(--gr-line2);
   color: var(--gr-tx2);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--label-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;

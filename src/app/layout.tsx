@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
-import { Archivo, JetBrains_Mono } from 'next/font/google'
+import { Anybody, Big_Shoulders, Hanken_Grotesk } from 'next/font/google'
 import './globals.css'
 import Navbar from '@/components/navbar/Navbar'
 import ErrorBoundary from '@/components/ErrorBoundary'
@@ -31,20 +31,28 @@ const THEME_INIT_SCRIPT = `
 })();
 `
 
-// Archivo is variable on weight and width: display type uses width 68%
-// (font-stretch) for the condensed flyer look, body text stays at 100%.
-const archivo = Archivo({
+// Festival and artist names: condensed by design; the optical-size axis keeps it
+// legible when a name is set small.
+const bigShoulders = Big_Shoulders({
   subsets: ['latin'],
-  variable: '--font-archivo',
-  axes: ['wdth'],
+  variable: '--font-big-shoulders',
+  axes: ['opsz'],
   display: 'swap',
 })
 
-// Every date, set time, count and label is set in mono.
-const jetbrainsMono = JetBrains_Mono({
+// Running text.
+const hankenGrotesk = Hanken_Grotesk({
   subsets: ['latin'],
-  variable: '--font-jetbrains-mono',
-  weight: ['400', '500', '700'],
+  variable: '--font-hanken-grotesk',
+  display: 'swap',
+})
+
+// Every date, set time, count and label, stretched wide (font-stretch, see
+// --label-stretch in globals.css) against the narrow names.
+const anybody = Anybody({
+  subsets: ['latin'],
+  variable: '--font-anybody',
+  axes: ['wdth'],
   display: 'swap',
 })
 
@@ -100,7 +108,7 @@ export default async function RootLayout({
   const session = await auth()
 
   return (
-    <html lang="en" className={`${archivo.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${bigShoulders.variable} ${hankenGrotesk.variable} ${anybody.variable}`} suppressHydrationWarning>
       <body>
         <StructuredData />
         <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

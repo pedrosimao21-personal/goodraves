@@ -116,7 +116,9 @@ a.attentionItem:hover .attentionLabel {
   padding: 0 7px;
   border: 1px solid currentColor;
   border-radius: var(--gr-radius);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -154,9 +156,11 @@ a.attentionItem:hover .attentionLabel {
   padding: 10px 12px 10px 0;
   border-bottom: 1px solid var(--gr-line2);
   color: var(--gr-tx3);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--label-weight);
   letter-spacing: 0.08em;
   text-align: left;
   text-transform: uppercase;
@@ -176,7 +180,9 @@ a.attentionItem:hover .attentionLabel {
 }
 
 .table .numeric {
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
 

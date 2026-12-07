@@ -73,7 +73,9 @@
   background: #000000; /* source logos are drawn for black */
   border: 1px solid var(--gr-line2);
   color: #f2f0ea;
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;

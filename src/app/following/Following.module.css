@@ -96,7 +96,9 @@
   background: none;
   border: 0;
   color: var(--gr-tx2);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-stretch: var(--label-stretch);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;

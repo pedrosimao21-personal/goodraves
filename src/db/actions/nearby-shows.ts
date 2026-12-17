@@ -1,5 +1,6 @@
 "use server";
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { db } from "@/db";
 import { festivals } from "@/db/schema";
 import { festivalDisplayName } from "@/db/festival-display-name-sql";
@@ -42,7 +43,7 @@ export async function getNearbyShows(
         endDate: festivals.endDate,
         location: festivals.location,
         venue: festivals.venue,
-        imageUrl: festivals.imageUrl,
+        imageUrl: festivalFlyerUrl,
       })
       .from(festivals)
       .where(

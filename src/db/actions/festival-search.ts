@@ -1,5 +1,6 @@
 "use server";
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
 import { festivals, festivalArtists, artists } from "@/db/schema";
@@ -100,7 +101,7 @@ export async function searchFestivalsDB(query: string) {
       ${festivals.longitude} AS "longitude",
       ${festivals.source} AS "source",
       ${festivals.sourceId} AS "sourceId",
-      ${festivals.imageUrl} AS "imageUrl",
+      ${festivalFlyerUrl} AS "imageUrl",
       ${festivals.countryCode} AS "countryCode",
       ${festivals.countryName} AS "countryName"
     FROM ${festivals}

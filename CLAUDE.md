@@ -35,6 +35,7 @@ npx tsx --env-file=.env.local scripts/backfill-festival-countries.ts [--dry-run]
 npx tsx --env-file=.env --env-file=.env.local scripts/refresh-spotify-matches.ts [--dry-run] [--limit <n>] # Re-verify stored Spotify artist matches (stamps spotify_verified_at; daily cron step too)
 npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts [--dry-run] [--limit <n>] # Give artists a Resident Advisor profile photo, RA first then Spotify (daily cron step too)
 npx tsx --env-file=.env.local scripts/mirror-artist-photos.ts [--limit <n>] [--name <text>] [--minutes <n>] # Make our own R2 copy (512 + 128 px WebP) of artist photos that have none (daily cron step too)
+npx tsx --env-file=.env.local scripts/mirror-festival-flyers.ts [--limit <n>] [--minutes <n>] # Same for festival flyers (800 + 400 px wide WebP), upcoming first (daily cron step too)
 npx tsx --env-file=.env.local scripts/backfill-festival-schedules.ts [--dry-run] [--limit <n>] # Re-read RA festivals' days + clock times (overnight parties become one day; rescheduled dates fixed)
 ```
 
@@ -80,7 +81,7 @@ endpoints for app data. Mutations and reads live as `"use server"` functions in
 registration, the profile photo upload (`avatar`), the logged-out email flows (`email/verify`, `password-reset/*`, `unsubscribe`, which is authorised by a signed token), and the `cron/` routes (scheduled jobs triggered by Vercel Cron, gated by a
 `CRON_SECRET` bearer token — see `vercel.json`: `import-pf-agenda` at 04:00, then
 `daily-maintenance` at 06:00 — prune old `rate_limit_counters` rows (they hold IPs), dedupe, timetable re-sync for the next 2 weeks, timetable
-auto-link, RA artist photos, artist photo copies in R2, opt-in reminder/recap emails, Spotify match re-verification; Hobby-plan crons may fire up to 59 min late, hence the gap). Every server action must:
+auto-link, RA artist photos, artist photo and festival flyer copies in R2, opt-in reminder/recap emails, Spotify match re-verification; Hobby-plan crons may fire up to 59 min late, hence the gap). Every server action must:
 1. Call `requireAuth()` (or `requireAdmin()`) from `festival-helpers.ts` to verify the session.
 2. Use the Drizzle query builder against `db` from `src/db/index.ts`.
 3. Return plain serializable objects.
@@ -137,7 +138,7 @@ Workflow: edit `schema.ts` (ORM types) **and** author a migration
 **no auto-diff** between `schema.ts` and migrations — keep them consistent yourself. See
 `migrations/README.md` for the full workflow and the one-time baseline procedure.
 
-Key tables: `festivals` (PK is text like `ra-2403879`; `source` is
+Key tables: `festivals` (our own R2 copy of each flyer: `mirrored_image_url`, made from `mirrored_from` and shown only while it equals `image_url`, so page queries read `festivalFlyerUrl` from `src/db/festival-flyer-sql.ts`, never `festivals.imageUrl`; made by `festival-flyer-mirror-core.ts`; PK is text like `ra-2403879`; `source` is
 `"ra"|"custom"|"external"|"festivalfans"|"partyflock"`; `name` is the source's own name and
 is what matching, dedupe and imports read, while queries that feed a page read `festivalDisplayName`
 from `src/db/festival-display-name-sql.ts`, which adds the lineup to a night named after its venue

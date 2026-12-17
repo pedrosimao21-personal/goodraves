@@ -1,14 +1,32 @@
 'use client'
 
+import { useState } from 'react'
 import NextImage, { type ImageProps } from 'next/image'
-import { artistPhotoLoader, isArtistPhotoUrl } from '@/lib/artist-photo-loader'
+import { isMirroredImageUrl, mirroredImageLoader } from '@/lib/mirrored-image-loader'
 
 /**
- * `next/image`, except that our own artist photo copies skip Vercel's image optimiser (see
- * lib/artist-photo-loader.ts). Every other image, such as festival flyers and other sites' photos,
- * goes through the optimiser exactly as with `next/image`. Use this in place of `next/image`.
+ * `next/image`, except that our own copies of artist photos and festival flyers skip Vercel's image
+ * optimiser (see lib/mirrored-image-loader.ts). Every other image goes through the optimiser as with
+ * `next/image`, but if the optimiser fails for it (its free monthly quota is used up and it answers
+ * 402, or it cannot fetch the source) the original is loaded directly instead of showing a broken
+ * image. Use this in place of `next/image`.
  */
 export default function AppImage(props: ImageProps) {
-  const isOurPhoto = typeof props.src === 'string' && isArtistPhotoUrl(props.src)
-  return <NextImage {...props} loader={isOurPhoto ? artistPhotoLoader : props.loader} />
+  const [isOptimizerFailing, setIsOptimizerFailing] = useState(false)
+  const { onError, unoptimized } = props
+
+  if (typeof props.src === 'string' && isMirroredImageUrl(props.src)) {
+    return <NextImage {...props} loader={mirroredImageLoader} />
+  }
+
+  return (
+    <NextImage
+      {...props}
+      unoptimized={unoptimized || isOptimizerFailing}
+      onError={(event) => {
+        if (!unoptimized && !isOptimizerFailing) setIsOptimizerFailing(true)
+        onError?.(event)
+      }}
+    />
+  )
 }

@@ -9,6 +9,7 @@
  * the single `auth()` call it already makes for the session provider.
  */
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { eq, inArray } from "drizzle-orm";
@@ -51,7 +52,7 @@ export async function fetchUserDataForId(userId: string) {
           location: festivals.location,
           latitude: festivals.latitude,
           longitude: festivals.longitude,
-          imageUrl: festivals.imageUrl,
+          imageUrl: festivalFlyerUrl,
           source: festivals.source,
         })
         .from(userFestivals)

@@ -1,5 +1,6 @@
 "use server";
 
+import { festivalFlyerOf, festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
 import {
@@ -64,6 +65,8 @@ function formatFestivalWithLineup(
 ) {
   return {
     ...festival,
+    // Our R2 copy of the flyer when it is current; the backfill checks above read the original.
+    imageUrl: festivalFlyerOf(festival),
     displayName: displayName ?? festival.name,
     lineup: lineup.map((r) => ({ id: r.artistId, name: r.artistName })),
     genres,
@@ -215,7 +218,7 @@ export async function getFestivalMeta(id: string) {
       name: festivalDisplayName,
       venue: festivals.venue,
       date: festivals.date,
-      imageUrl: festivals.imageUrl,
+      imageUrl: festivalFlyerUrl,
     })
     .from(festivals)
     .where(eq(festivals.id, id))

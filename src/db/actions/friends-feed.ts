@@ -1,5 +1,6 @@
 "use server";
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
@@ -52,7 +53,7 @@ async function fetchFestivalActivity(friendIds: string[], before: Date | null): 
       festivalName: festivalDisplayName,
       festivalDate: festivals.date,
       festivalEndDate: festivals.endDate,
-      festivalImage: festivals.imageUrl,
+      festivalImage: festivalFlyerUrl,
       rating: userFestivals.rating,
       publicComment: userFestivals.publicComment,
       updatedAt: userFestivals.updatedAt,

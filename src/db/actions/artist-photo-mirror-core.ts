@@ -5,13 +5,11 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { artists } from "@/db/schema";
 import { deletePhoto, isPhotoStorageConfigured, photoKeyFromUrl, photoPublicUrl, putPhoto } from "@/services/r2/client";
 import { photoSourceCandidates, type PhotoSource } from "@/services/ra/photo-sources";
-import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { downloadImage } from "@/services/image-download";
 import { sleep } from "@/lib/retry";
 import { ARTIST_PHOTO_BIG_SUFFIX, ARTIST_PHOTO_SMALL_SUFFIX, smallArtistPhotoUrl } from "@/lib/artist-photo-url";
 import {
   ARTIST_PHOTO_CACHE_CONTROL,
-  ARTIST_PHOTO_FETCH_TIMEOUT_MS,
-  ARTIST_PHOTO_MAX_SOURCE_BYTES,
   ARTIST_PHOTO_MIRROR_DELAY_MS,
   ARTIST_PHOTO_MIRROR_RETRY_DAYS,
   ARTIST_PHOTO_QUALITY,
@@ -40,21 +38,12 @@ export type MirrorArtist = { id: string; imageUrl: string; mirroredImageUrl: str
 
 type Download = { kind: "found"; bytes: Buffer; source: PhotoSource } | { kind: "gone" } | { kind: "error"; error: string };
 
-async function fetchSource(source: PhotoSource): Promise<Buffer | "gone" | string> {
-  const res = await fetchWithTimeout(source.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Goodraves photo mirror)" } }, ARTIST_PHOTO_FETCH_TIMEOUT_MS);
-  if (res.status === 404 || res.status === 410) return "gone";
-  if (!res.ok) return `${source.url} answered ${res.status}`;
-  if (!(res.headers.get("content-type") ?? "").startsWith("image/")) return "gone";
-  const bytes = Buffer.from(await res.arrayBuffer());
-  return bytes.length > ARTIST_PHOTO_MAX_SOURCE_BYTES ? "gone" : bytes;
-}
-
 /** The best version that still exists. "gone" only when every one of them is; any other failure is "error". */
 async function downloadBest(imageUrl: string): Promise<Download> {
   let failure: string | null = null;
   for (const source of photoSourceCandidates(imageUrl)) {
     try {
-      const result = await fetchSource(source);
+      const result = await downloadImage(source.url);
       if (typeof result !== "string") return { kind: "found", bytes: result, source };
       if (result !== "gone") failure = result;
     } catch (err) {

@@ -120,6 +120,13 @@ export const festivals = pgTable("festivals", {
   // Last attempt to read this RA event's dates and times from RA, successful or
   // not — see festival-ra-schedule-core.ts.
   timesCheckedAt: timestamp("times_checked_at", { withTimezone: true }),
+  // Our own WebP copy of the flyer in the R2 bucket (800 px wide; the 400 px one ends -400.webp), made
+  // from `mirroredFrom` (the imageUrl at that time). Shown only while mirroredFrom === imageUrl; see
+  // src/db/festival-flyer-sql.ts and src/db/actions/festival-flyer-mirror-core.ts.
+  mirroredImageUrl: text("mirrored_image_url"),
+  mirroredFrom: text("mirrored_from"),
+  imageMirroredAt: timestamp("image_mirrored_at", { withTimezone: true }),
+  imageMirrorFailedAt: timestamp("image_mirror_failed_at", { withTimezone: true }),
   interestedCount: integer("interested_count").default(0),
   visitorsCount: integer("visitors_count").default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

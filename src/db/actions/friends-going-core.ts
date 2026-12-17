@@ -6,6 +6,7 @@
  * (getFriendsUpcomingFestivals in friends-going.ts).
  */
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { db } from "@/db";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { festivals, userFestivals, users } from "@/db/schema";
@@ -49,7 +50,7 @@ export async function fetchFriendsUpcomingFestivals(friendIds: string[], limit: 
       name: festivalDisplayName,
       date: festivals.date,
       endDate: festivals.endDate,
-      imageUrl: festivals.imageUrl,
+      imageUrl: festivalFlyerUrl,
       venue: festivals.venue,
       location: festivals.location,
       username: users.username,

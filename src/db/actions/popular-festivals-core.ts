@@ -7,6 +7,7 @@
  * since "tap to add" sends them to toggleFestival as meta.
  */
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { db } from "@/db";
 import { festivals } from "@/db/schema";
 import { festivalDisplayName } from "@/db/festival-display-name-sql";
@@ -43,7 +44,7 @@ const columns = {
   location: festivals.location,
   latitude: festivals.latitude,
   longitude: festivals.longitude,
-  imageUrl: festivals.imageUrl,
+  imageUrl: festivalFlyerUrl,
   source: festivals.source,
 };
 

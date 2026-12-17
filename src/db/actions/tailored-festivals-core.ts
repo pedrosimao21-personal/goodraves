@@ -6,6 +6,7 @@
  * the action derives it from the session first.
  */
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { db } from "@/db";
 import { festivalGenres, festivals, genres as genresTable } from "@/db/schema";
 import { festivalDisplayName } from "@/db/festival-display-name-sql";
@@ -65,7 +66,7 @@ export async function queryTailoredFestivals(
       endDate: festivals.endDate,
       location: festivals.location,
       venue: festivals.venue,
-      imageUrl: festivals.imageUrl,
+      imageUrl: festivalFlyerUrl,
       isInCity,
     })
     .from(festivals)

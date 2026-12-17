@@ -1,5 +1,6 @@
 "use server";
 
+import { isOurImageUrl } from "@/lib/mirrored-image-loader";
 import { db } from "@/db";
 import { eq, sql } from "drizzle-orm";
 import { festivals, festivalArtists } from "@/db/schema";
@@ -55,6 +56,9 @@ export async function upsertFestival(data: {
     .where(eq(festivals.id, data.id))
     .limit(1);
   const name = resolveStoredName(data.name, existingRow);
+  // The client sends back the flyer it was shown, which may be our own R2 copy: never store that as the
+  // original (the copy would then be copied from itself, and deleted from under it when remade).
+  const sourceImageUrl = data.imageUrl && !isOurImageUrl(data.imageUrl) ? data.imageUrl : null;
 
   const existingId = await findExistingFestivalByNameDate(name, data.date);
   if (existingId && existingId !== data.id) {
@@ -91,7 +95,7 @@ export async function upsertFestival(data: {
       location: data.location ?? null,
       latitude: data.latitude ?? null,
       longitude: data.longitude ?? null,
-      imageUrl: data.imageUrl ?? null,
+      imageUrl: sourceImageUrl,
       source: data.source ?? "custom",
       sourceId: data.sourceId ?? null,
       interestedCount: data.interestedCount ?? 0,
@@ -106,7 +110,7 @@ export async function upsertFestival(data: {
         endDate: sql`COALESCE(${data.endDate ?? null}, ${festivals.endDate})`,
         latitude: sql`COALESCE(${data.latitude ?? null}, ${festivals.latitude})`,
         longitude: sql`COALESCE(${data.longitude ?? null}, ${festivals.longitude})`,
-        imageUrl: sql`COALESCE(${data.imageUrl ?? null}, ${festivals.imageUrl})`,
+        imageUrl: sql`COALESCE(${sourceImageUrl}, ${festivals.imageUrl})`,
         sourceId: sql`COALESCE(${data.sourceId ?? null}, ${festivals.sourceId})`,
         interestedCount: sql`COALESCE(${data.interestedCount ?? null}, ${festivals.interestedCount})`,
       },

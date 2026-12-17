@@ -180,6 +180,17 @@ export const ARTIST_PHOTO_MIRROR_RETRY_DAYS = 7;
 export const ARTIST_PHOTO_FETCH_TIMEOUT_MS = 15_000;
 export const ARTIST_PHOTO_MAX_SOURCE_BYTES = 15 * 1024 * 1024;
 
+/**
+ * Our own copies of festival flyers (R2), the same way as artist photos but keeping the poster's shape:
+ * fitted inside 800x1600 and 400x800, never enlarged. Vercel's image optimiser no longer sees them.
+ */
+export const FESTIVAL_FLYER_WIDTH = 800;
+export const FESTIVAL_FLYER_SMALL_WIDTH = 400;
+export const FESTIVAL_FLYER_MAX_ASPECT = 2;
+export const FESTIVAL_FLYER_QUALITY = 78;
+export const FESTIVAL_FLYERS_MIRRORED_PER_DAILY_RUN = 150;
+export const FESTIVAL_FLYER_MIRROR_BUDGET_MS = 50_000;
+
 // Re-reading RA event dates/times (festival-ra-schedule-core.ts).
 export const RA_SCHEDULE_REQUEST_DELAY_MS = 300; // gap between successive RA requests in a batch
 export const RA_SCHEDULE_MAX_CONSECUTIVE_FAILURES = 5; // a batch stops after this many empty RA answers in a row

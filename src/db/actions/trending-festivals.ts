@@ -1,5 +1,6 @@
 "use server";
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { festivals } from "@/db/schema";
@@ -85,7 +86,7 @@ const selectColumns = {
   name: festivalDisplayName,
   date: festivals.date,
   location: festivals.location,
-  imageUrl: festivals.imageUrl,
+  imageUrl: festivalFlyerUrl,
   latitude: festivals.latitude,
   longitude: festivals.longitude,
   interestedCount: festivals.interestedCount,

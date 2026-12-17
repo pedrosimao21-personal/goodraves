@@ -8,6 +8,7 @@
  * artist/festival ids and return public festival data.
  */
 
+import { festivalFlyerUrl } from "@/db/festival-flyer-sql";
 import { db } from "@/db";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { festivalArtists, festivals, festivalTimetableSlots } from "@/db/schema";
@@ -55,7 +56,7 @@ export async function fetchUpcomingLineupRows(artistIds: string[], limit: number
       location: festivals.location,
       venue: festivals.venue,
       countryName: festivals.countryName,
-      imageUrl: festivals.imageUrl,
+      imageUrl: festivalFlyerUrl,
       source: festivals.source,
     })
     .from(festivalArtists)

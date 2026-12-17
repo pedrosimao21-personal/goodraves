@@ -12,6 +12,7 @@ import { runNotificationStep } from "@/db/actions/notification-send-core";
 import { SITE_URL } from "@/lib/site";
 import { runArtistPhotoBackfill } from "@/db/actions/artist-photo-core";
 import { runArtistPhotoMirror } from "@/db/actions/artist-photo-mirror-core";
+import { runFestivalFlyerMirror } from "@/db/actions/festival-flyer-mirror-core";
 import { verifySpotifyLinks } from "@/db/actions/spotify-verify-core";
 import { isValidCronBearer } from "@/lib/cron-auth";
 import { toIsoDate, addDays } from "@/lib/dates";
@@ -20,6 +21,8 @@ import {
   PF_AUTOLINK_RECHECK_DAYS,
   ARTIST_PHOTO_MIRROR_BUDGET_MS,
   ARTIST_PHOTOS_MIRRORED_PER_DAILY_RUN,
+  FESTIVAL_FLYER_MIRROR_BUDGET_MS,
+  FESTIVAL_FLYERS_MIRRORED_PER_DAILY_RUN,
   NOTIFICATION_STEP_BUDGET_MS,
   RA_PHOTOS_PER_DAILY_RUN,
   SPOTIFY_VERIFY_PER_DAILY_RUN,
@@ -65,7 +68,8 @@ function revalidateFestival(festivalId: string): void {
  *   4. Artist photos — look the next artists up on Resident Advisor for a
  *      curated profile photo (artist-photo-core.ts).
  *   5. Photo copies — make our own R2 copy of new or changed artist photos
- *      (artist-photo-mirror-core.ts), a hundred a day at most.
+ *      (artist-photo-mirror-core.ts), a hundred a day at most, then the same for
+ *      festival flyers (festival-flyer-mirror-core.ts), upcoming festivals first.
  *   6. Notifications — the opt-in reminder and monthly-recap emails that are due
  *      (notification-send-core.ts), within the email provider's daily limit.
  *   7. Spotify links — re-verify a few stored Spotify matches against the
@@ -116,6 +120,15 @@ async function runPhotoMirrorStep(deadlineMs: number) {
   }
 }
 
+/** Our own R2 copies of new or changed festival flyers. A failure is reported, never blocks the next step. */
+async function runFlyerMirrorStep(deadlineMs: number) {
+  try {
+    return await runFestivalFlyerMirror({ limit: FESTIVAL_FLYERS_MIRRORED_PER_DAILY_RUN, deadlineMs });
+  } catch (err) {
+    return { mirrored: 0, errors: [err instanceof Error ? err.message : String(err)] };
+  }
+}
+
 /** Opt-in reminder and recap emails. A failure is reported, never blocks the next step. */
 async function runNotificationsStep(origin: string, deadlineMs: number) {
   try {
@@ -161,8 +174,9 @@ async function runMaintenance(origin: string) {
 
   const artistPhotos = await runArtistPhotosStep(Math.min(remaining(startedAt), ARTIST_PHOTOS_BUDGET_MS));
   const photoMirror = await runPhotoMirrorStep(Math.min(remaining(startedAt), ARTIST_PHOTO_MIRROR_BUDGET_MS));
+  const flyerMirror = await runFlyerMirrorStep(Math.min(remaining(startedAt), FESTIVAL_FLYER_MIRROR_BUDGET_MS));
   const notifications = await runNotificationsStep(origin, Math.min(remaining(startedAt), NOTIFICATION_STEP_BUDGET_MS));
   const spotifyLinks = await runSpotifyVerifyStep(remaining(startedAt));
 
-  return { rateLimitPrune, dedupe, timetables, autoLink, artistPhotos, photoMirror, notifications, spotifyLinks };
+  return { rateLimitPrune, dedupe, timetables, autoLink, artistPhotos, photoMirror, flyerMirror, notifications, spotifyLinks };
 }

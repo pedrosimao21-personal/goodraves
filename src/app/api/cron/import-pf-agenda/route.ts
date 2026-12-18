@@ -5,6 +5,7 @@ import { importPFAgenda } from "@/db/actions/festival-import-pf-agenda";
 import { refreshDuePFFestivals } from "@/db/actions/festival-refresh-pf";
 import { recordCronRun } from "@/db/actions/cron-runs-core";
 import { isValidCronBearer } from "@/lib/cron-auth";
+import { revalidateFestival } from "../revalidate-festival";
 
 // rate_limit_counters buckets are only ever cleaned up for the specific
 // identifier+action a caller just hit (see rate-limit.ts) — anyone who never
@@ -48,9 +49,10 @@ export async function GET(request: Request) {
 
 async function runImport() {
   const startedAt = Date.now();
-  const refresh = await refreshDuePFFestivals({ deadlineMs: DEADLINE_MS });
+  // Festival pages are cached for a day: rebuild the ones this run changed.
+  const refresh = await refreshDuePFFestivals({ deadlineMs: DEADLINE_MS, onRefreshed: revalidateFestival });
   const importDeadline = Math.max(0, DEADLINE_MS - (Date.now() - startedAt));
-  const importSummary = await importPFAgenda({ deadlineMs: importDeadline });
+  const importSummary = await importPFAgenda({ deadlineMs: importDeadline, onImported: revalidateFestival });
 
   // Best-effort: every window's own per-key cleanup already keeps hot rows
   // trimmed (see rate-limit.ts) — this only matters for identifiers that

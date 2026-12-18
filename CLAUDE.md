@@ -104,9 +104,12 @@ timestamps. Refetch only when stale (Spotify ~60 days, Last.fm ~7 days). Don't h
 external APIs on every render.
 
 **Client state: `UserDataContext`** (`src/context/`) holds the user's festivals/ratings,
-does optimistic updates, then calls server actions. The root layout hydrates it
-server-side on first load via `user-data-query.ts` (`fetchUserDataForId`), reusing the
-userId from the single `auth()` call it makes for the session provider. State-shaping helpers (`transformDbData`, `buildUpsertPayload`)
+does optimistic updates, then calls server actions. It loads in the browser (`getFullUserData`).
+**The root layout must not read the request** (`auth()`, `cookies()`, `headers()`): that would make
+every route render per request, so festival, artist and home pages could not be served from
+Vercel's cache and every visit, crawlers included, would wake the database (Neon bills awake time).
+The session is fetched by `SessionProvider` in the browser. Festival and artist pages cache for a
+day (`revalidate` + an empty `generateStaticParams`); changes call `revalidatePath`/`revalidateTag`. State-shaping helpers (`transformDbData`, `buildUpsertPayload`)
 live in `user-data-state.ts`; read selectors in `use-user-data-readers.ts`.
 
 **Auth:** NextAuth v5 (beta) Credentials provider in `auth.ts` (bcrypt password hashes,

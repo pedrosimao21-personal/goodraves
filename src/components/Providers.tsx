@@ -1,18 +1,12 @@
 "use client";
 
 import { SessionProvider } from "next-auth/react";
-import type { Session } from "next-auth";
 import { AuthPromptProvider } from "@/context/AuthPromptContext";
 
-export default function Providers({
-  children,
-  session,
-}: {
-  children: React.ReactNode;
-  session: Session | null;
-}) {
+/** The session is fetched by the browser: the root layout reads nothing from the request, so public pages stay cacheable. */
+export default function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider session={session}>
+    <SessionProvider>
       <AuthPromptProvider>{children}</AuthPromptProvider>
     </SessionProvider>
   );

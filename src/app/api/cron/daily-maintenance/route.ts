@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { runDedupe } from "@/db/actions/festival-dedupe-core";
 import { refreshUpcomingTimetables } from "@/db/actions/festival-timetable-refresh";
 import { autoLinkPFTimetables } from "@/db/actions/festival-timetable-autolink";
-import { timetableCacheTag } from "@/db/actions/festival-helpers";
+import { revalidateFestival } from "../revalidate-festival";
 import { recordCronRun } from "@/db/actions/cron-runs-core";
 import { pruneRateLimitCounters } from "@/db/rate-limit";
 import { pruneAuthTokens } from "@/db/auth-tokens";
@@ -46,11 +46,6 @@ const ARTIST_PHOTOS_BUDGET_MS = 60_000;
 
 function remaining(startedAt: number, reserveMs = 0): number {
   return Math.max(0, DEADLINE_MS - reserveMs - (Date.now() - startedAt));
-}
-
-function revalidateFestival(festivalId: string): void {
-  revalidateTag(timetableCacheTag(festivalId));
-  revalidatePath(`/festival/${festivalId}`);
 }
 
 /**

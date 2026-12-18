@@ -12,7 +12,6 @@ import { FollowsProvider } from '@/context/FollowsContext'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { THEME_STORAGE_KEY, THEME_COLORS } from '@/lib/theme-constants'
 import { SITE_URL } from '@/lib/site'
-import { auth } from '../../auth'
 import { Suspense } from 'react'
 
 // Runs before hydration so the correct theme (and matching browser-chrome
@@ -91,29 +90,24 @@ export const viewport: Viewport = {
   themeColor: THEME_COLORS.dark,
 }
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  // auth() reads cookies, needed for the session provider on every route
-  // (including logged-out ones). Deliberately NOT also fetching the user's
-  // full attendance/ratings data here anymore — that was a 7-query, fully
-  // unbounded fetch that ran on every single route (including /login and
-  // /register) and blocked the entire shell from rendering until it
-  // finished. UserDataProvider's own client-side effect already fetches it
-  // (the same path used for a mid-session sign-in), so logged-in users now
-  // see one brief loading state on first load instead of every route
-  // depending on this query's latency.
-  const session = await auth()
-
+  // Nothing here reads the request (no auth(), cookies() or headers()): that would make
+  // every route render per request, so public pages (festival, artist, home) could never
+  // be served from Vercel's cache and every visit, crawlers included, would wake the
+  // database. The browser asks for the session itself (SessionProvider, a cookie-only
+  // check that needs no database) and UserDataProvider loads the signed-in user's data
+  // client-side.
   return (
     <html lang="en" className={`${bigShoulders.variable} ${hankenGrotesk.variable} ${anybody.variable}`} suppressHydrationWarning>
       <body>
         <StructuredData />
         <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <ThemeProvider>
-          <Providers session={session}>
+          <Providers>
             <UserDataProvider>
               <FollowsProvider>
                 <Navbar />

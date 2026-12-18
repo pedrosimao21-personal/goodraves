@@ -8,11 +8,20 @@ import { getFestival, getFestivalMeta, getTimetable, getMergeRedirectTarget } fr
 import { getFestivalPlaylistCore as getFestivalPlaylist } from '@/db/actions/festival-playlist-core'
 import FestivalDetailClient from './FestivalDetailClient'
 
-// Currently a no-op: the root layout calls auth(), which reads cookies, so every
-// route is rendered dynamically and nothing is cached for this window. Kept so the
-// intended 1-hour ISR window applies as soon as that cookie read moves out of the
-// shared layout.
-export const revalidate = 3600
+// Served from Vercel's cache and rebuilt at most once a day (the root layout reads
+// nothing from the request, so this applies). A day, not an hour: crawlers visit many
+// different pages, and each rebuild wakes the database. Edits that change a page call
+// revalidatePath for it, so they still show straight away.
+export const revalidate = 86400
+
+/**
+ * No pages are built ahead of time; each one is rendered on its first visit and then cached
+ * (the revalidate window above). Without this, a route with a dynamic segment is rendered on
+ * every request.
+ */
+export function generateStaticParams() {
+  return []
+}
 
 interface Props {
   params: Promise<{ id: string }>

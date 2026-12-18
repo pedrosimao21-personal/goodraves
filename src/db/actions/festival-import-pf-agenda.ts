@@ -41,6 +41,8 @@ export interface ImportPFAgendaOptions {
   now?: Date;
   /** Wall-clock budget (ms). Stop starting new work once exceeded. */
   deadlineMs?: number;
+  /** Called for each festival that was imported (new, or an existing one that had no lineup yet), so its cached page can be rebuilt. */
+  onImported?: (festivalId: string) => void;
 }
 
 function dedupeByPfId(entries: PFAgendaEntry[]): PFAgendaEntry[] {
@@ -137,6 +139,7 @@ export async function importPFAgenda(
     try {
       await importOne(numericId);
       summary.imported++;
+      opts.onImported?.(`pf-${numericId}`);
     } catch (err) {
       summary.failed++;
       summary.errors.push(`${entry.name} (${numericId}): ${errorMessage(err)}`);

@@ -40,6 +40,8 @@ export interface RefreshPFOptions {
   now?: Date;
   /** Wall-clock budget (ms). Stop starting new work once exceeded. */
   deadlineMs?: number;
+  /** Called for each festival that was refreshed, so its cached page can be rebuilt. */
+  onRefreshed?: (festivalId: string) => void;
 }
 
 function errorMessage(err: unknown): string {
@@ -110,6 +112,7 @@ export async function refreshDuePFFestivals(
         return result;
       }, RETRY);
       summary.refreshed++;
+      opts.onRefreshed?.(festivalId);
     } catch (err) {
       summary.failed++;
       summary.errors.push(`${festivalId}: ${errorMessage(err)}`);

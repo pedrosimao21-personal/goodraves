@@ -23,7 +23,7 @@ export default function B2bMembersModal({ b2bSet, spotifyData, onClose }: B2bMem
         {b2bSet.members.map((member) => {
           const image = spotifyData[member.artistName]?.image ?? null
           return (
-            <Link
+            <Link prefetch={false}
               key={member.artistId}
               href={`/artist/${member.artistId}/${encodeURIComponent(member.artistName)}`}
               className={styles.memberRow}

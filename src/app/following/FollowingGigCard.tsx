@@ -29,7 +29,7 @@ function GigArtistLine({ artist, isMultiDay }: { artist: GigArtist; isMultiDay: 
   const href = `/artist/${artist.artistId}/${encodeURIComponent(artist.name)}`
   return (
     <span className={styles.act}>
-      <Link href={href} className={styles.actName}>{artist.name}</Link>
+      <Link prefetch={false} href={href} className={styles.actName}>{artist.name}</Link>
       {artist.sets.map((set, i) => (
         <span key={i} className={`mono ${styles.actSet}`}>{formatGigSet(set, isMultiDay)}</span>
       ))}
@@ -67,7 +67,7 @@ export default function FollowingGigCard({ gig, isNear }: { gig: FollowingGig; i
   return (
     <article className={styles.card}>
       <DateBadge isoDate={gig.date} />
-      <Link href={href} className={styles.thumb} tabIndex={-1} aria-hidden="true">
+      <Link prefetch={false} href={href} className={styles.thumb} tabIndex={-1} aria-hidden="true">
         {gig.imageUrl
           ? <Image src={gig.imageUrl} alt="" width={GIG_IMAGE_SIZE} height={GIG_IMAGE_SIZE} sizes="96px" />
           : <span className={`display ${styles.monogram}`}>{monogram}</span>}
@@ -75,7 +75,7 @@ export default function FollowingGigCard({ gig, isNear }: { gig: FollowingGig; i
 
       <div className={styles.info}>
         <div className={styles.titleRow}>
-          <Link href={href} className={`display ${styles.name}`}>{gig.name}</Link>
+          <Link prefetch={false} href={href} className={`display ${styles.name}`}>{gig.name}</Link>
           {isNear && <span className="tag"><PinIcon size={11} strokeWidth={2.2} />Near you</span>}
         </div>
         <span className={styles.place}>{[isMultiDay ? formatDateRange(gig.date, gig.endDate) : null, place].filter(Boolean).join(' · ')}</span>

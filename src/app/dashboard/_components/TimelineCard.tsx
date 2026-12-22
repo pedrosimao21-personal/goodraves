@@ -34,7 +34,7 @@ interface TimelineCardProps {
 }
 
 const ArtistChip = React.memo(({ artist }: { artist: TimelineArtist }) => (
-  <Link href={`/artist/${artist.id}/${encodeURIComponent(artist.name)}`} className={styles.artist}>
+  <Link prefetch={false} href={`/artist/${artist.id}/${encodeURIComponent(artist.name)}`} className={styles.artist}>
     <span className={styles.artistName}>{artist.name}</span>
     {artist.rating > 0 && <RatingSquares value={artist.rating} size="sm" />}
   </Link>
@@ -58,13 +58,13 @@ const TimelineCard = React.memo(({ festivalId, meta, seenArtists, isUpcoming }: 
   return (
     <article className={styles.card}>
       <div className={styles.cardHeader}>
-        <Link href={href} className={styles.thumb} tabIndex={-1} aria-hidden="true">
+        <Link prefetch={false} href={href} className={styles.thumb} tabIndex={-1} aria-hidden="true">
           {image
             ? <Image src={image} alt="" width={THUMB_SIZE} height={THUMB_SIZE} sizes="56px" />
             : <span className={`display ${styles.monogram}`}>{name.split(/\s+/).slice(0, MONOGRAM_WORDS).map(w => w[0]).join('')}</span>}
         </Link>
         <div className={styles.cardInfo}>
-          <Link href={href} className={`display ${styles.cardName}`}>{name}</Link>
+          <Link prefetch={false} href={href} className={`display ${styles.cardName}`}>{name}</Link>
           {details && <span className={`mono ${styles.cardDetails}`}>{details}</span>}
         </div>
         <div className={styles.tags}>

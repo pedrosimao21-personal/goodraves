@@ -36,7 +36,7 @@ export default function ArtistActionsModal({
       <ArtistSetHistory sets={sets} onNavigate={onClose} />
       <SheetActions>
         <button type="button" className="btn" onClick={onClose}>Close</button>
-        <Link href={`/artist/${artist.id}/${encodeURIComponent(artist.name)}`} className="btn btn-primary">
+        <Link prefetch={false} href={`/artist/${artist.id}/${encodeURIComponent(artist.name)}`} className="btn btn-primary">
           Artist page
         </Link>
       </SheetActions>

@@ -82,7 +82,7 @@ function ArtistBlock({ group, dayStart, rangeStart, rangeEnd, highlights }: Rang
         {onTogglePick ? names : group.artists.map((artist, index) => (
           // Each artist is its own link, so middle-click works for B2B partners too.
           <span key={artist.artistId}>
-            <Link href={`/artist/${artist.artistId}/${encodeURIComponent(artist.artistName)}`} className={styles.blockLink}>
+            <Link prefetch={false} href={`/artist/${artist.artistId}/${encodeURIComponent(artist.artistName)}`} className={styles.blockLink}>
               {artist.artistName}
             </Link>
             {index < group.artists.length - 1 && ' & '}

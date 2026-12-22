@@ -7,6 +7,7 @@ import ErrorBoundary from '@/components/ErrorBoundary'
 import SiteFooter from '@/components/SiteFooter'
 import StructuredData from '@/components/StructuredData'
 import Providers from '@/components/Providers'
+import IntentPrefetch from '@/components/IntentPrefetch'
 import { UserDataProvider } from '@/context/UserDataContext'
 import { FollowsProvider } from '@/context/FollowsContext'
 import { ThemeProvider } from '@/context/ThemeContext'
@@ -111,6 +112,7 @@ export default function RootLayout({
             <UserDataProvider>
               <FollowsProvider>
                 <Navbar />
+                <IntentPrefetch />
                 <ErrorBoundary>
                   <Suspense fallback={null}>
                     {children}

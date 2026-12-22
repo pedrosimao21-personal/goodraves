@@ -31,7 +31,7 @@ export function SimilarArtistCard({
   )
 
   if (href) {
-    return <Link href={href} className={styles.similar} id={elementId}>{inner}</Link>
+    return <Link prefetch={false} href={href} className={styles.similar} id={elementId}>{inner}</Link>
   }
   return <button type="button" className={styles.similar} onClick={onClick} id={elementId}>{inner}</button>
 }

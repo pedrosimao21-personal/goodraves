@@ -123,7 +123,7 @@ export default memo(function FestivalCard({ event, skipImageFetch = false, frien
 
   return (
     <article className={`${styles.card} ${shouldMutePast && !isFuture ? styles.cardPast : ''} fade-in`}>
-      <Link href={festivalHref} className={styles.media} aria-label={event.name} tabIndex={-1}>
+      <Link prefetch={false} href={festivalHref} className={styles.media} aria-label={event.name} tabIndex={-1}>
         {displayImage ? (
           <Image
             className={styles.image}
@@ -152,7 +152,7 @@ export default memo(function FestivalCard({ event, skipImageFetch = false, frien
           {!isFuture && <span className={styles.pastLabel}>Past</span>}
         </span>
         <h3 className={`display ${styles.title}`}>
-          <Link href={festivalHref}>{event.name}</Link>
+          <Link prefetch={false} href={festivalHref}>{event.name}</Link>
         </h3>
         {place && <span className={styles.place}>{place}</span>}
         {friendsGoing && <FriendsGoing friends={friendsGoing} />}

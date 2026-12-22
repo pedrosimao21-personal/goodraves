@@ -15,7 +15,7 @@ export default function ArtistSetHistory({ sets, onNavigate }: Props) {
   return (
     <div>
       {sets.map((set) => (
-        <Link key={set.festivalId} href={`/festival/${set.festivalId}`} className={styles.row} onClick={onNavigate}>
+        <Link prefetch={false} key={set.festivalId} href={`/festival/${set.festivalId}`} className={styles.row} onClick={onNavigate}>
           <span className={`mono ${styles.date}`}>{formatDate(set.date)}</span>
           <span className={styles.name}>{set.name}</span>
           <span className={styles.rating}>

@@ -38,7 +38,7 @@ export default function TrendingFestivalsSection({ festivals, userCity }: Props)
           const stats = describeStats(festival)
           return (
             <li key={festival.id}>
-              <Link href={`/festival/${festival.id}`} className={styles.row}>
+              <Link prefetch={false} href={`/festival/${festival.id}`} className={styles.row}>
                 <span className={`mono ${styles.rank}`}>{String(index + 1).padStart(RANK_DIGITS, '0')}</span>
                 <span className={styles.info}>
                   <span className={styles.name}>{festival.name}</span>

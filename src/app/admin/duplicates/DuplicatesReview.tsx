@@ -19,7 +19,7 @@ function SideOption({ side, groupName, isKept, onKeep }: { side: Side; groupName
       <input type="radio" name={groupName} checked={isKept} onChange={onKeep} />
       <span className={styles.sideInfo}>
         <span className={styles.sideTitle}>
-          <Link href={`/festival/${side.id}`} target="_blank" className={styles.sideName}>{side.name}</Link>
+          <Link prefetch={false} href={`/festival/${side.id}`} target="_blank" className={styles.sideName}>{side.name}</Link>
           <span className={`mono ${styles.muted}`}>{side.id}</span>
         </span>
         <span className={`mono ${styles.sideMeta}`}>{formatDateRange(side.date, side.endDate ?? undefined)} · {place}</span>

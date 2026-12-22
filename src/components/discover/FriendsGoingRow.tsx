@@ -16,7 +16,7 @@ const MONOGRAM_WORDS = 2
 function FriendsFestivalCard({ festival }: { festival: FriendsFestival }) {
   const monogram = festival.name.split(/\s+/).slice(0, MONOGRAM_WORDS).map((word) => word[0]).join('')
   return (
-    <Link href={`/festival/${festival.festivalId}`} className={styles.friendCard}>
+    <Link prefetch={false} href={`/festival/${festival.festivalId}`} className={styles.friendCard}>
       <span className={styles.friendImage} aria-hidden="true">
         {festival.imageUrl
           ? <Image src={festival.imageUrl} alt="" width={CARD_IMAGE_SIZE} height={CARD_IMAGE_SIZE} sizes="168px" />

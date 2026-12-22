@@ -28,7 +28,7 @@ function describeTailored(genreList: string[], city: string, isNearCity: boolean
 
 function TailoredRow({ fest }: { fest: TailoredFestival }) {
   return (
-    <Link href={`/festival/${fest.id}`} className={styles.tailoredRow}>
+    <Link prefetch={false} href={`/festival/${fest.id}`} className={styles.tailoredRow}>
       <span className={styles.thumb}>
         {fest.imageUrl && <Image src={fest.imageUrl} alt="" width={THUMB_SIZE} height={THUMB_SIZE} sizes="48px" />}
       </span>

@@ -27,7 +27,7 @@ function Headline({ item, verb, target, href }: { item: FeedItem; verb: string; 
   return (
     <p className={styles.headline}>
       <strong>{item.username}</strong> <span className={styles.verb}>{verb}</span>{' '}
-      <Link href={href} className={styles.target}>{target}</Link>
+      <Link prefetch={false} href={href} className={styles.target}>{target}</Link>
       <span className={`mono ${styles.ago}`}>{formatRelativeTime(item.updatedAt)}</span>
     </p>
   )
@@ -80,7 +80,7 @@ function FestivalFeedRow({ item }: { item: FestivalFeedItem }) {
       <div className={styles.body}>
         <Headline item={item} verb={getVerb(item)} target={item.festivalName} href={href} />
         <div className={styles.festival}>
-          <Link href={href} className={styles.thumb} tabIndex={-1} aria-hidden="true">
+          <Link prefetch={false} href={href} className={styles.thumb} tabIndex={-1} aria-hidden="true">
             {item.festivalImage && <Image src={item.festivalImage} alt="" width={THUMB_SIZE} height={THUMB_SIZE} sizes="64px" />}
           </Link>
           <div className={styles.festivalInfo}>
@@ -103,7 +103,7 @@ function FollowFeedRow({ item }: { item: FollowFeedItem }) {
       <div className={styles.body}>
         <Headline item={item} verb="started following" target={item.artistName} href={href} />
         {item.artistImage && (
-          <Link href={href} className={styles.artistThumb} tabIndex={-1} aria-hidden="true">
+          <Link prefetch={false} href={href} className={styles.artistThumb} tabIndex={-1} aria-hidden="true">
             <Image src={item.artistImage} alt="" width={ARTIST_IMAGE_SIZE} height={ARTIST_IMAGE_SIZE} sizes="48px" />
           </Link>
         )}

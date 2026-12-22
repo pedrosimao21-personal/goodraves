@@ -22,15 +22,15 @@ function FollowedArtistRow({ artist }: { artist: FollowedArtist }) {
   const href = `/artist/${artist.artistId}/${encodeURIComponent(artist.name)}`
   return (
     <div className={styles.followRow}>
-      <Link href={href} className={styles.avatar} aria-label={artist.name}>
+      <Link prefetch={false} href={href} className={styles.avatar} aria-label={artist.name}>
         {artist.imageUrl
           ? <Image src={artist.imageUrl} alt="" width={AVATAR_SIZE} height={AVATAR_SIZE} sizes="44px" />
           : <span className="display" aria-hidden="true">{artist.name[0]}</span>}
       </Link>
       <div className={styles.followInfo}>
-        <Link href={href} className={styles.followName}>{artist.name}</Link>
+        <Link prefetch={false} href={href} className={styles.followName}>{artist.name}</Link>
         {artist.nextGig ? (
-          <Link href={`/festival/${artist.nextGig.festivalId}`} className={`mono ${styles.followMeta}`}>{describeNext(artist)}</Link>
+          <Link prefetch={false} href={`/festival/${artist.nextGig.festivalId}`} className={`mono ${styles.followMeta}`}>{describeNext(artist)}</Link>
         ) : (
           <span className={`mono ${styles.followMeta}`}>{describeNext(artist)}</span>
         )}

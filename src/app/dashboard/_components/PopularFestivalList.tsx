@@ -48,13 +48,13 @@ function PopularRow({ festival }: { festival: PopularFestival }) {
 
   return (
     <div className={styles.popularRow}>
-      <Link href={`/festival/${festival.id}`} className={styles.popularThumb} tabIndex={-1} aria-hidden="true">
+      <Link prefetch={false} href={`/festival/${festival.id}`} className={styles.popularThumb} tabIndex={-1} aria-hidden="true">
         {festival.imageUrl
           ? <Image src={festival.imageUrl} alt="" width={THUMB_SIZE} height={THUMB_SIZE} sizes="56px" />
           : <span className={`display ${styles.popularMonogram}`}>{monogram}</span>}
       </Link>
       <span className={styles.popularInfo}>
-        <Link href={`/festival/${festival.id}`} className={styles.popularName}>{festival.name}</Link>
+        <Link prefetch={false} href={`/festival/${festival.id}`} className={styles.popularName}>{festival.name}</Link>
         <span className={`mono ${styles.popularMeta}`}>{[when, festival.location].filter(Boolean).join(' · ')}</span>
       </span>
       <button type="button" className="btn btn-sm" aria-pressed={isAdded} onClick={handleAdd}>

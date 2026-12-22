@@ -43,13 +43,13 @@ export default function MostFollowedList() {
         const href = `/artist/${artist.artistId}/${encodeURIComponent(artist.name)}`
         return (
           <div key={artist.artistId} className={styles.row}>
-            <Link href={href} className={styles.avatar} tabIndex={-1} aria-hidden="true">
+            <Link prefetch={false} href={href} className={styles.avatar} tabIndex={-1} aria-hidden="true">
               {artist.imageUrl
                 ? <Image src={artist.imageUrl} alt="" width={AVATAR_SIZE} height={AVATAR_SIZE} sizes="44px" />
                 : <span className="display">{artist.name[0]}</span>}
             </Link>
             <span className={styles.info}>
-              <Link href={href} className={styles.name}>{artist.name}</Link>
+              <Link prefetch={false} href={href} className={styles.name}>{artist.name}</Link>
               <span className={`mono ${styles.meta}`}>{describe(artist)}</span>
             </span>
             <FollowButton artistId={artist.artistId} artistName={artist.name} />

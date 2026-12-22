@@ -56,12 +56,12 @@ export default function FollowSuggestions({ suggestions }: { suggestions: Follow
           const href = `/artist/${suggestion.artistId}/${encodeURIComponent(suggestion.name)}`
           return (
             <article key={suggestion.artistId} className={styles.card}>
-              <Link href={href} className={styles.photo} aria-label={suggestion.name}>
+              <Link prefetch={false} href={href} className={styles.photo} aria-label={suggestion.name}>
                 {suggestion.imageUrl
                   ? <Image src={suggestion.imageUrl} alt="" width={AVATAR_SIZE} height={AVATAR_SIZE} sizes="(max-width: 640px) 45vw, 200px" />
                   : <span className="display" aria-hidden="true">{suggestion.name[0]}</span>}
               </Link>
-              <Link href={href} className={styles.name}>{suggestion.name}</Link>
+              <Link prefetch={false} href={href} className={styles.name}>{suggestion.name}</Link>
               <span className={`mono ${styles.why}`}>{describeSuggestion(suggestion)}</span>
               <FollowButton artistId={suggestion.artistId} artistName={suggestion.name} />
             </article>

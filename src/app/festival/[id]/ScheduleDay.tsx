@@ -42,7 +42,7 @@ function SetRow({ set, isClash = false, onTogglePick }: RowActions & { set: Sche
         {set.artists.length > 1 && <span className={styles.b2bTag}>B2B</span>}
         {set.artists.map((artist, index) => (
           <span key={artist.artistId}>
-            <Link href={`/artist/${artist.artistId}/${encodeURIComponent(artist.artistName)}`} className={styles.link}>
+            <Link prefetch={false} href={`/artist/${artist.artistId}/${encodeURIComponent(artist.artistName)}`} className={styles.link}>
               {artist.artistName}
             </Link>
             {index < set.artists.length - 1 && ' & '}

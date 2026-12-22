@@ -31,7 +31,7 @@ export default function YourNextStrip() {
   const monogram = (meta.name ?? '').split(/\s+/).slice(0, MONOGRAM_WORDS).map((word: string) => word[0]).join('')
 
   return (
-    <Link href={`/festival/${nextUpcomingId}`} className={styles.next}>
+    <Link prefetch={false} href={`/festival/${nextUpcomingId}`} className={styles.next}>
       <span className={styles.nextThumb} aria-hidden="true">
         {image
           ? <Image src={image} alt="" width={THUMB_SIZE} height={THUMB_SIZE} sizes="64px" />

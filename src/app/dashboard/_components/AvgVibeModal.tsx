@@ -16,7 +16,7 @@ export default function AvgVibeModal({ festivals, onClose }: { festivals: RatedF
       ) : (
         <div className={styles.sheetList}>
           {festivals.map(fest => (
-            <Link key={fest.id} href={`/festival/${fest.id}`} onClick={onClose} className={styles.sheetRow}>
+            <Link prefetch={false} key={fest.id} href={`/festival/${fest.id}`} onClick={onClose} className={styles.sheetRow}>
               <span className={styles.sheetRowInfo}>
                 <span className={styles.sheetRowName}>{fest.name}</span>
                 {fest.date && <span className={`mono ${styles.muted}`}>{formatDate(fest.date)}</span>}

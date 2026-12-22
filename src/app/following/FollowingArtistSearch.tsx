@@ -21,13 +21,13 @@ function SearchResultRow({ result }: { result: ArtistSearchResult }) {
   const href = `/artist/${result.artistId}/${encodeURIComponent(result.name)}`
   return (
     <div className={styles.result}>
-      <Link href={href} className={styles.avatar} aria-label={result.name}>
+      <Link prefetch={false} href={href} className={styles.avatar} aria-label={result.name}>
         {result.imageUrl
           ? <Image src={result.imageUrl} alt="" width={AVATAR_SIZE} height={AVATAR_SIZE} sizes="44px" />
           : <span className="display" aria-hidden="true">{result.name[0]}</span>}
       </Link>
       <div className={styles.resultInfo}>
-        <Link href={href} className={styles.resultName}>{result.name}</Link>
+        <Link prefetch={false} href={href} className={styles.resultName}>{result.name}</Link>
         <span className={`mono ${styles.resultMeta}`}>{describeUpcoming(result.upcomingCount)}</span>
       </div>
       <FollowButton artistId={result.artistId} artistName={result.name} isCompactOnMobile />

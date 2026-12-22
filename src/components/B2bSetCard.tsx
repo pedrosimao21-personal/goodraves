@@ -79,7 +79,7 @@ const B2bSetCard = memo(function B2bSetCard({ b2bSet, eventId, spotifyData, canR
           {b2bSet.members.map((m, idx) => (
             <Fragment key={m.artistId}>
               {idx > 0 && <span className={styles.joiner}> b2b </span>}
-              <Link
+              <Link prefetch={false}
                 href={`/artist/${m.artistId}/${encodeURIComponent(m.artistName)}`}
                 className={styles.memberLink}
                 onClick={(e) => e.stopPropagation()}

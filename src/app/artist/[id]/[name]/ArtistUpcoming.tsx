@@ -26,7 +26,7 @@ function DateBadge({ isoDate }: { isoDate: string }) {
 function ShowRow({ show }: { show: UpcomingShow }) {
   const isMultiDay = Boolean(show.endDate && show.endDate !== show.date)
   return (
-    <Link href={`/festival/${show.festivalId}`} className={styles.upcomingRow}>
+    <Link prefetch={false} href={`/festival/${show.festivalId}`} className={styles.upcomingRow}>
       <DateBadge isoDate={show.date} />
       <span className={styles.upcomingInfo}>
         <span className={styles.upcomingName}>{show.name}</span>

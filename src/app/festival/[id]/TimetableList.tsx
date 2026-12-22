@@ -41,7 +41,7 @@ function SlotRow({ group, highlights }: { group: SlotGroup; highlights: Highligh
         {group.artists.length > 1 && <span className={styles.b2bTag}>B2B</span>}
         {group.artists.map((artist, index) => (
           <span key={artist.artistId}>
-            <Link href={`/artist/${artist.artistId}/${encodeURIComponent(artist.artistName)}`} className={styles.rowLink}>
+            <Link prefetch={false} href={`/artist/${artist.artistId}/${encodeURIComponent(artist.artistName)}`} className={styles.rowLink}>
               {artist.artistName}
             </Link>
             {index < group.artists.length - 1 && ' & '}

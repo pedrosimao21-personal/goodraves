@@ -103,7 +103,7 @@ const ArtistCard = memo(function ArtistCard({
   return (
     <>
       <article className={`${styles.card} fade-in`} id={`artist-${artist.id}`}>
-        <Link href={artistHref} aria-label={displayName} className={styles.cardLink} />
+        <Link prefetch={false} href={artistHref} aria-label={displayName} className={styles.cardLink} />
 
         <div className={styles.avatar}>
           {displayImage ? (

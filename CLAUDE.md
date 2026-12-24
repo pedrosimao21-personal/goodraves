@@ -109,8 +109,12 @@ does optimistic updates, then calls server actions. It loads in the browser (`ge
 every route render per request, so festival, artist and home pages could not be served from
 Vercel's cache and every visit, crawlers included, would wake the database (Neon bills awake time).
 The session is fetched by `SessionProvider` in the browser. Festival and artist pages cache for a
-day (`revalidate` + an empty `generateStaticParams`); changes call `revalidatePath`/`revalidateTag`. State-shaping helpers (`transformDbData`, `buildUpsertPayload`)
-live in `user-data-state.ts`; read selectors in `use-user-data-readers.ts`.
+week (`revalidate` + an empty `generateStaticParams`); changes call `revalidatePath`/`revalidateTag`.
+Everything a page shows that is the same for every visitor is read on the server and built into the
+cached page (artist: `getArtistPageData`; festival: timetable, playlist, B2B sets), so a logged-out
+visit doesn't fetch it again from the browser; an artist's external data is refreshed only once
+its `refreshDueAt` passes. `robots.ts` blocks SEO and AI-training crawlers, not search engines.
+State-shaping helpers (`transformDbData`, `buildUpsertPayload`) live in `user-data-state.ts`; read selectors in `use-user-data-readers.ts`.
 
 **Auth:** NextAuth v5 (beta) Credentials provider in `auth.ts` (bcrypt password hashes,
 JWT sessions, login rate-limited per IP+username via `rate-limit.ts`). `middleware.ts` protects

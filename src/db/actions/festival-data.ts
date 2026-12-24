@@ -1,6 +1,7 @@
 "use server";
 
 import { festivalFlyerOf, festivalFlyerUrl } from "@/db/festival-flyer-sql";
+import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
 import {
@@ -27,14 +28,22 @@ import { fetchFestivalGenres } from "./festival-genres";
 import {
   LINEUP_RECHECK_STALE_MS,
   IMAGE_RECHECK_STALE_MS,
+  SPOTIFY_STALE_MS,
 } from "@/lib/constants";
 
 // ── Get a single festival with its lineup ──────────────
 
-/** Query lineup for a given festival ID */
-async function fetchLineup(festivalId: string) {
+type LineupRow = { artistId: string; artistName: string; imageUrl: string | null; spotifyFetchedAt: Date | null };
+
+/** Query lineup for a given festival ID, with each artist's photo (so the page needn't look it up). */
+async function fetchLineup(festivalId: string): Promise<LineupRow[]> {
   return db
-    .select({ artistId: festivalArtists.artistId, artistName: artists.name })
+    .select({
+      artistId: festivalArtists.artistId,
+      artistName: artists.name,
+      imageUrl: artistPhotoUrl,
+      spotifyFetchedAt: artists.spotifyFetchedAt,
+    })
     .from(festivalArtists)
     .innerJoin(artists, eq(festivalArtists.artistId, artists.id))
     .where(eq(festivalArtists.festivalId, festivalId));
@@ -53,13 +62,18 @@ async function fetchDisplayName(festivalId: string): Promise<string | null> {
   return row?.displayName ?? null;
 }
 
+/** True when the artist was never searched on Spotify, or not within SPOTIFY_STALE_MS. */
+function isSpotifySearchDue(fetchedAt: Date | null): boolean {
+  return !fetchedAt || Date.now() - fetchedAt.getTime() > SPOTIFY_STALE_MS;
+}
+
 /**
  * Format lineup rows into the response shape. `name` stays the source's own name (the
  * playlist lookup searches Spotify with it); `displayName` is what the page shows.
  */
 function formatFestivalWithLineup(
   festival: typeof festivals.$inferSelect,
-  lineup: { artistId: string; artistName: string }[],
+  lineup: LineupRow[],
   genres: string[],
   displayName: string | null
 ) {
@@ -68,7 +82,13 @@ function formatFestivalWithLineup(
     // Our R2 copy of the flyer when it is current; the backfill checks above read the original.
     imageUrl: festivalFlyerOf(festival),
     displayName: displayName ?? festival.name,
-    lineup: lineup.map((r) => ({ id: r.artistId, name: r.artistName })),
+    // isImageLookupDue: no photo, and no Spotify search in its window, so the page may try one.
+    lineup: lineup.map((r) => ({
+      id: r.artistId,
+      name: r.artistName,
+      image: r.imageUrl,
+      isImageLookupDue: !r.imageUrl && isSpotifySearchDue(r.spotifyFetchedAt),
+    })),
     genres,
   };
 }

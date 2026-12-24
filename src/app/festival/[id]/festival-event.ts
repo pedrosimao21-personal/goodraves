@@ -26,8 +26,9 @@ export function transformDbFestival(dbFestival: any): FestivalEvent {
     interestedCount: dbFestival.interestedCount ?? 0,
     visitorsCount: dbFestival.visitorsCount ?? 0,
     genres: dbFestival.genres ?? [],
+    // Photos come with the lineup; isImageLookupDue marks the ones worth a lookup from the page.
     attractions: dbFestival.lineup
-      ? dbFestival.lineup.map((a: any) => ({ id: a.id, name: a.name }))
+      ? dbFestival.lineup.map((a: any) => ({ id: a.id, name: a.name, image: a.image ?? null, isImageLookupDue: a.isImageLookupDue }))
       : [],
   }
 }

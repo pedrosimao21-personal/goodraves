@@ -106,16 +106,17 @@ function toTimetableData(byDay: StagesByDay): TimetableData {
   return { days, stagesByDay };
 }
 
-// A day, like the festival page that embeds it (a shorter lifetime here would shorten the page's).
-const TIMETABLE_CACHE_REVALIDATE_SECONDS = 24 * 60 * 60;
+// A week, like the festival page that embeds it (a shorter lifetime here would shorten the page's).
+const TIMETABLE_CACHE_REVALIDATE_SECONDS = 7 * 24 * 60 * 60;
 
 /**
  * Fetch all timetable slots for a festival, grouped by day and then by stage.
  * Returns empty `days`/`stagesByDay` when no timetable data exists. Public,
- * non-user-specific data — cached per festival for a day and tagged so the
+ * non-user-specific data — cached per festival for a week and tagged so the
  * paths that change a timetable (the admin import and lineup edits, and the
  * daily cron's re-sync, auto-link and merges) invalidate it immediately; a
- * re-import triggered by a page view just waits out the day.
+ * re-import triggered by a page view just waits out the week (the daily cron's
+ * re-sync covers festivals in the next two weeks, which is when timetables change).
  */
 export async function getTimetable(festivalId: string): Promise<TimetableData> {
   return unstable_cache(

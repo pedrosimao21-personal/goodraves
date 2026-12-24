@@ -29,7 +29,7 @@ import { renameArtist as renameArtistAction } from '@/db/actions/artist-rename'
 import { applyB2bSetRating } from './b2b-rating-state'
 import { isFestivalPast } from '@/lib/festival-date'
 import type { InitialUserData } from '@/db/actions/user-data-query'
-import type { FestivalMeta, UserDataState, UserDataContextType } from './user-data-state'
+import type { B2bSetData, FestivalMeta, UserDataState, UserDataContextType } from './user-data-state'
 import { DEFAULT_STATE, transformDbData, buildUpsertPayload, reconcileFestivalId } from './user-data-state'
 
 // State (attendedFestivals, ratings, notes, ...) and actions (readers + mutators)
@@ -270,8 +270,10 @@ export function UserDataProvider({ children, initialData }: UserDataProviderProp
     await rateB2bSetAction(b2bSetId, rating)
   }, [userId, promptAuth])
 
-  const loadB2bSets = useCallback(async (festivalId: string) => {
-    const sets = await getB2bSetsForFestival(festivalId)
+  // A festival page built on the server passes the sets it already read, so a visit
+  // doesn't query the database again from the browser.
+  const loadB2bSets = useCallback(async (festivalId: string, preloaded?: B2bSetData[]) => {
+    const sets = preloaded ?? await getB2bSetsForFestival(festivalId)
     setState(prev => ({
       ...prev,
       b2bSets: { ...prev.b2bSets, [festivalId]: sets },

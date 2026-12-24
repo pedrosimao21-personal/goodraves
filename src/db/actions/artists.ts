@@ -1,6 +1,9 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { artistPhotoOf, artistPhotoUrl } from "@/db/artist-image-sql";
+import { getArtistRefreshDueAt } from "@/lib/artist-refresh-due";
+import { artistPageCacheTag } from "@/lib/artist-page-cache";
 import { db } from "@/db";
 import { eq, inArray, sql } from "drizzle-orm";
 import { artists, genres, artistGenres } from "@/db/schema";
@@ -101,11 +104,14 @@ export type ArtistData = {
   // Country (from RA)
   countryCode: string | null;
   countryName: string | null;
+  /** Epoch ms when the external data above is due a refresh (see getArtistRefreshDueAt). */
+  refreshDueAt: number;
 };
 
 type SpotifyAlbum = { id: string; name: string; releaseDate: string; image: string | null; url: string | null; type: string };
 type RelatedArtist = { id: string; name: string; image: string | null; followers: number };
-type LastfmSimilar = { name: string; url: string | null; image: string | null }; // image resolved from artists table at read time
+// image and id resolved from the artists table at read time; id is null for an artist we don't have yet
+type LastfmSimilar = { name: string; url: string | null; image: string | null; id?: string | null };
 type LastfmTrack = { name: string; playcount: number; url: string | null; listeners: number; previewUrl?: string | null };
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -165,6 +171,7 @@ function rowToArtistData(row: typeof artists.$inferSelect): ArtistData {
     raUpcomingEvents: parseJsonArray(row.raUpcomingEvents, isRAUpcomingEvent),
     countryCode: row.countryCode ?? null,
     countryName: row.countryName ?? null,
+    refreshDueAt: getArtistRefreshDueAt(row),
   };
 }
 
@@ -271,9 +278,14 @@ export async function getArtistData(id: string): Promise<ArtistData | null> {
   }
 
   if (Object.keys(updateFields).length > 0) {
-    await db.update(artists).set(updateFields).where(eq(artists.id, id)).catch((err) => {
-      console.error(`[artists] Failed to update cache for "${row.name}":`, err);
-    });
+    const isSaved = await db.update(artists).set(updateFields).where(eq(artists.id, id))
+      .then(() => true)
+      .catch((err) => {
+        console.error(`[artists] Failed to update cache for "${row.name}":`, err);
+        return false;
+      });
+    // Rebuild the cached artist page, so visitors get the fresh data and its new refresh time.
+    if (isSaved) revalidateTag(artistPageCacheTag(id));
   }
 
   // Sync genres by cross-referencing lastfm tags against known genres
@@ -299,20 +311,21 @@ async function enrichWithSimilarImages(data: ArtistData): Promise<ArtistData> {
   // Compare on lower(name) so this hits the case-insensitive unique index
   // instead of seq-scanning artists (there is no btree on the raw name).
   const imageRows = await db
-    .select({ name: artists.name, imageUrl: artistPhotoUrl })
+    .select({ id: artists.id, name: artists.name, imageUrl: artistPhotoUrl })
     .from(artists)
     .where(inArray(sql`lower(${artists.name})`, similarNames.map(name => name.toLowerCase())))
     .catch(() => []);
 
   // Keyed by lowercased name: the lookup is case-insensitive, so Last.fm's
   // casing of a similar artist need not match the casing stored in the DB.
-  const imageByLowerName = new Map(imageRows.map(r => [r.name.toLowerCase(), r.imageUrl ?? null] as const));
+  // The id lets the page link straight to artists we have, without a lookup per card.
+  const rowByLowerName = new Map(imageRows.map(r => [r.name.toLowerCase(), r] as const));
   return {
     ...data,
-    lastfmSimilar: data.lastfmSimilar.map(a => ({
-      ...a,
-      image: imageByLowerName.get(a.name.toLowerCase()) ?? null as string | null,
-    })),
+    lastfmSimilar: data.lastfmSimilar.map(a => {
+      const row = rowByLowerName.get(a.name.toLowerCase());
+      return { ...a, image: row?.imageUrl ?? null, id: row?.id ?? null };
+    }),
   };
 }
 

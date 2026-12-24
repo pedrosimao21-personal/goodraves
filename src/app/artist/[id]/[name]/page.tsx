@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
-import { getArtistDataSnapshot } from '@/db/actions/artists'
+import { getArtistPageData } from '@/db/actions/artist-page-core'
 import ArtistDetailClient from './ArtistDetailClient'
 
-// Served from Vercel's cache and rebuilt at most once a day (the root layout reads
-// nothing from the request, so this applies). A day, not an hour: crawlers visit many
-// different pages, and each rebuild wakes the database. Edits that change a page call
-// revalidatePath for it, so they still show straight away.
-export const revalidate = 86400
+// Served from Vercel's cache and rebuilt at most once a week (the root layout reads
+// nothing from the request, so this applies). Crawlers visit thousands of different
+// pages and each rebuild wakes the database, so the window is long. A refresh of the
+// artist's data and admin photo fixes invalidate the page's cache tag (see
+// getArtistPageData), so those still show straight away.
+export const revalidate = 604800
 
 /**
  * No pages are built ahead of time; each one is rendered on its first visit and then cached
@@ -37,10 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtistDetailPage({ params }: Props) {
   const { id } = await params
 
-  // Server-fetch the cached DB snapshot (no external API calls) so the
-  // initial HTML has real content instead of a loading skeleton (better
-  // LCP/SEO). The client still refreshes stale data afterward.
-  const initialArtist = await getArtistDataSnapshot(id)
+  // Server-fetch the DB snapshot and the public follow data (no external API calls), so
+  // the initial HTML has real content (better LCP/SEO) and a visit needs no database
+  // call from the browser. The client refreshes the artist only once it is due.
+  const { artist, followContext } = await getArtistPageData(id)
 
-  return <ArtistDetailClient initialArtist={initialArtist} />
+  return <ArtistDetailClient initialArtist={artist} initialFollowContext={followContext} />
 }

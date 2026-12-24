@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation'
 import type { ArtistData } from '@/db/actions/artists'
+import type { ArtistFollowContext } from '@/db/actions/artist-follow-context'
 import { useUserData } from '@/context/UserDataContext'
 import PageMessage from '@/components/PageMessage'
 import ArtistHeader from './ArtistHeader'
@@ -15,7 +16,13 @@ import { useArtistFollowContext } from './use-artist-follow-context'
 import bodyStyles from './ArtistBody.module.css'
 import pageStyles from './ArtistPage.module.css'
 
-export default function ArtistDetail({ initialArtist = null }: { initialArtist?: ArtistData | null }) {
+type ArtistDetailProps = {
+  initialArtist?: ArtistData | null
+  /** Public follow data built into the cached page; null when the server had no artist. */
+  initialFollowContext?: ArtistFollowContext | null
+}
+
+export default function ArtistDetail({ initialArtist = null, initialFollowContext = null }: ArtistDetailProps) {
   const params = useParams()
   const router = useRouter()
   const artistId = Array.isArray(params.id) ? params.id[0] : (params.id ?? '')
@@ -26,7 +33,9 @@ export default function ArtistDetail({ initialArtist = null }: { initialArtist?:
     useArtistData(artistId, artistName, initialArtist)
   // The URL id can be a not-yet-resolved one (see getOrCreateArtistByName), so
   // follow data comes from the loaded DB row, never the URL id.
-  const followContext = useArtistFollowContext(artist?.id ?? null)
+  // The server's follow data only applies while the page shows the artist it was built for.
+  const isServerArtist = Boolean(artist?.id) && artist?.id === initialArtist?.id
+  const followContext = useArtistFollowContext(artist?.id ?? null, isServerArtist ? initialFollowContext : null)
 
   if (notFound) {
     return (

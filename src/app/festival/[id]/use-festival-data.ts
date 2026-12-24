@@ -1,19 +1,31 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useUserData } from '@/context/UserDataContext'
 import { getFestival, getTimetable, type TimetableData } from '@/db/actions/festivals'
 import { getArtistsWithImages } from '@/db/actions/artist-images'
 import { getFestivalPlaylist, type FestivalPlaylistData } from '@/db/actions/festival-playlist'
 import { IMAGE_ENRICH_CHUNK_SIZE } from '@/lib/constants'
+import { isCrawler } from '@/lib/is-crawler'
+import type { B2bSetData } from '@/context/user-data-state'
 import { type FestivalEvent, transformDbFestival } from './festival-event'
 
 const EMPTY_TIMETABLE: TimetableData = { days: [], stagesByDay: {} }
+
+/** Name → { id, image } for lineup artists whose photo came with the festival (cards and B2B members read it). */
+function lineupPhotosOf(event: FestivalEvent | null): Record<string, { id: string; image: string }> {
+  const photos: Record<string, { id: string; image: string }> = {}
+  for (const artist of event?.attractions ?? []) {
+    if (artist.image) photos[artist.name] = { id: artist.id, image: artist.image }
+  }
+  return photos
+}
 
 type InitialData = {
   initialFestival: any
   initialTimetable: TimetableData | null
   initialPlaylist: FestivalPlaylistData | null | undefined
+  initialB2bSets?: B2bSetData[]
 }
 
 /**
@@ -22,7 +34,7 @@ type InitialData = {
  * changes, because Next reuses this component across /festival/[id]
  * navigations instead of remounting it.
  */
-export function useFestivalData(id: string, { initialFestival, initialTimetable, initialPlaylist }: InitialData) {
+export function useFestivalData(id: string, { initialFestival, initialTimetable, initialPlaylist, initialB2bSets }: InitialData) {
   const { festivalMeta, loadB2bSets } = useUserData()
   const [event, setEvent] = useState<FestivalEvent | null>(() => initialFestival ? transformDbFestival(initialFestival) : null)
   const [loading, setLoading] = useState(!initialFestival)
@@ -69,8 +81,12 @@ export function useFestivalData(id: string, { initialFestival, initialTimetable,
   }, [id, initialFestival])
 
   useEffect(() => {
-    const needsEnrich: string[] = (event?.attractions ?? []).filter((a: any) => !a.image).map((a: any) => a.name)
-    if (needsEnrich.length === 0) return
+    // Only artists without a photo that are due a search (a custom festival's lineup has no flag).
+    const needsEnrich: string[] = (event?.attractions ?? [])
+      .filter((a: any) => !a.image && a.isImageLookupDue !== false)
+      .map((a: any) => a.name)
+    // A crawler gets the monograms; looking images up for it would only wake the database.
+    if (needsEnrich.length === 0 || isCrawler()) return
     let cancelled = false
 
     // Sequential chunks, so images fill in progressively. The per-name Spotify
@@ -123,13 +139,14 @@ export function useFestivalData(id: string, { initialFestival, initialTimetable,
 
   useEffect(() => {
     // B2B sets live in the shared UserDataContext; this page reads them through getB2bSets(id).
-    loadB2bSets(id)
+    // The server-built page already has them; only a custom festival fetches them here.
+    loadB2bSets(id, initialB2bSets)
     if (initialTimetable) {
       setTimetable(initialTimetable)
       return
     }
     refreshTimetable()
-  }, [id, loadB2bSets, initialTimetable, refreshTimetable])
+  }, [id, loadB2bSets, initialB2bSets, initialTimetable, refreshTimetable])
 
   /** Re-reads the festival after an admin change (merge, re-import). */
   const reloadFestival = useCallback(async () => {
@@ -137,5 +154,8 @@ export function useFestivalData(id: string, { initialFestival, initialTimetable,
     if (updated) setEvent(transformDbFestival(updated))
   }, [id])
 
-  return { event, loading, error, spotifyData, playlist, timetable, refreshTimetable, reloadFestival }
+  const lineupPhotos = useMemo(() => lineupPhotosOf(event), [event])
+  const photos = useMemo(() => ({ ...lineupPhotos, ...spotifyData }), [lineupPhotos, spotifyData])
+
+  return { event, loading, error, spotifyData: photos, playlist, timetable, refreshTimetable, reloadFestival }
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { getFestival, getFestivalMeta, getTimetable, getMergeRedirectTarget } from '@/db/actions/festivals'
+import { getFestival, getFestivalMeta, getTimetable, getMergeRedirectTarget, getB2bSetsForFestival } from '@/db/actions/festivals'
 // Core (unrated) version, not the "use server" action: this runs in the same
 // server-rendered request as getTimetable's unstable_cache call, and the
 // action's enforceRateLimit reads headers(), which Next.js disallows
@@ -8,11 +8,12 @@ import { getFestival, getFestivalMeta, getTimetable, getMergeRedirectTarget } fr
 import { getFestivalPlaylistCore as getFestivalPlaylist } from '@/db/actions/festival-playlist-core'
 import FestivalDetailClient from './FestivalDetailClient'
 
-// Served from Vercel's cache and rebuilt at most once a day (the root layout reads
-// nothing from the request, so this applies). A day, not an hour: crawlers visit many
-// different pages, and each rebuild wakes the database. Edits that change a page call
-// revalidatePath for it, so they still show straight away.
-export const revalidate = 86400
+// Served from Vercel's cache and rebuilt at most once a week (the root layout reads
+// nothing from the request, so this applies). Crawlers visit thousands of different
+// pages and each rebuild wakes the database, so the window is long. Edits, imports and
+// the nightly crons call revalidatePath/revalidateTag for the page they change, so those
+// still show straight away; the week only bounds data nothing announces (the playlist).
+export const revalidate = 604800
 
 /**
  * No pages are built ahead of time; each one is rendered on its first visit and then cached
@@ -88,10 +89,13 @@ export default async function FestivalDetailPage({ params }: Props) {
   // only after hydration; neither is user-specific, so they belong here. The
   // timetable is independent of the festival read, so it runs in parallel.
   const festivalPromise = getFestival(decodedId)
-  const [initialFestival, initialTimetable, initialPlaylist] = await Promise.all([
+  // B2B sets are public too; reading them here means a visit to the cached page
+  // doesn't query the database from the browser.
+  const [initialFestival, initialTimetable, initialPlaylist, initialB2bSets] = await Promise.all([
     festivalPromise,
     getTimetable(decodedId),
     festivalPromise.then(fetchPlaylistForFestival),
+    getB2bSetsForFestival(decodedId),
   ])
 
   // Not found locally and not auto-importable (parseFestivalSourceRef/
@@ -108,6 +112,7 @@ export default async function FestivalDetailPage({ params }: Props) {
       initialFestival={initialFestival}
       initialTimetable={initialTimetable}
       initialPlaylist={initialPlaylist}
+      initialB2bSets={initialB2bSets}
     />
   )
 }

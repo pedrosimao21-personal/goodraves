@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { ALL_ARTIST_PAGES_CACHE_TAG } from "@/lib/artist-page-cache";
 import { requireAdmin } from "./festival-helpers";
 import {
   removeArtistPhotoCore,
@@ -10,8 +11,12 @@ import {
 
 const MAX_LINK_LENGTH = 500;
 
-/** Artist pages are cached for a day: show an admin's photo fix on every artist page straight away. */
+/**
+ * Artist pages and their data are cached for a week: show an admin's photo fix on every
+ * artist page straight away (it also appears among other artists' similar artists).
+ */
 function refreshArtistPages(): void {
+  revalidateTag(ALL_ARTIST_PAGES_CACHE_TAG);
   revalidatePath("/artist/[id]/[name]", "page");
 }
 

@@ -8,10 +8,15 @@ import {
   clearArtistCache,
   type ArtistData,
 } from '@/db/actions/artists'
+import { isCrawler } from '@/lib/is-crawler'
 
 const LOAD_TIMEOUT_MS = 15_000
 
 type CreatedArtist = { id: string; name: string }
+
+// Artists refreshed during this visit. A refresh rebuilds the cached page, which comes
+// back as a new initialArtist; this stops that from starting another refresh.
+const refreshedArtistIds = new Set<string>()
 
 function replaceArtistUrl(artist: ArtistData) {
   window.history.replaceState(null, '', `/artist/${artist.id}/${encodeURIComponent(artist.name)}`)
@@ -24,8 +29,18 @@ async function loadByName(artistName: string): Promise<ArtistData | null> {
 }
 
 /**
+ * True when the snapshot can be shown as is: its external data isn't due a refresh
+ * yet, or the visitor is a crawler (which doesn't need fresh RA dates).
+ */
+function isSnapshotCurrent(snapshot: ArtistData | null): boolean {
+  if (snapshot === null) return false
+  return Date.now() < snapshot.refreshDueAt || isCrawler() || refreshedArtistIds.has(snapshot.id)
+}
+
+/**
  * The artist: the cached DB snapshot first (from the server, or fetched here),
- * then a refresh of stale Spotify / Last.fm / RA data. `initialArtist` is
+ * then a refresh of stale Spotify / Last.fm / RA data, only once it is due
+ * (refreshDueAt), so most visits to the cached page make no database call. `initialArtist` is
  * re-applied when it changes, because Next reuses this component across
  * /artist/[id]/[name] navigations instead of remounting it.
  */
@@ -79,6 +94,12 @@ export function useArtistData(artistId: string, artistName: string, initialArtis
           }
         }
 
+        if (isSnapshotCurrent(snapshot)) {
+          finish(snapshot, true)
+          return
+        }
+
+        refreshedArtistIds.add(artistId)
         let fresh = await (getArtistData(artistId) as unknown as Promise<ArtistData | null>)
         if (!fresh && !snapshot) {
           fresh = await loadByName(artistName)

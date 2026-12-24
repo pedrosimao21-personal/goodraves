@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getOrCreateArtistByName, type ArtistData } from '@/db/actions/artists'
 import { useUserData } from '@/context/UserDataContext'
@@ -16,36 +16,6 @@ type CreatedArtist = { id: string; name: string }
 
 function toArtistUrl(artist: CreatedArtist): string {
   return `/artist/${artist.id}/${encodeURIComponent(artist.name)}`
-}
-
-/** Resolves each similar artist to its /artist URL, so the cards can be plain links. */
-function useSimilarUrls(similar: ArtistData['lastfmSimilar'] | undefined) {
-  const [urls, setUrls] = useState<Map<string, string>>(new Map())
-
-  useEffect(() => {
-    if (!similar?.length) return
-    let cancelled = false
-    const unresolved = similar.filter(a => !urls.has(a.name))
-    if (!unresolved.length) return
-    Promise.all(
-      unresolved.map(a =>
-        (getOrCreateArtistByName(a.name) as unknown as Promise<CreatedArtist>)
-          .then(r => ({ key: a.name, url: toArtistUrl(r) }))
-          .catch(() => null)
-      )
-    ).then(results => {
-      if (cancelled) return
-      setUrls(prev => {
-        const next = new Map(prev)
-        results.forEach(r => { if (r) next.set(r.key, r.url) })
-        return next
-      })
-    })
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [similar])
-
-  return urls
 }
 
 function About({ bio }: { bio: string }) {
@@ -79,7 +49,6 @@ interface ArtistAsideProps {
 export default function ArtistAside({ artistId, artist, refreshing, reportSent, onReportWrongData }: ArtistAsideProps) {
   const router = useRouter()
   const { getNotes, setNotes } = useUserData()
-  const similarUrls = useSimilarUrls(artist?.lastfmSimilar)
 
   async function navigateToSimilar(name: string) {
     const result = await (getOrCreateArtistByName(name) as unknown as Promise<CreatedArtist>)
@@ -112,7 +81,9 @@ export default function ArtistAside({ artistId, artist, refreshing, reportSent, 
                 key={a.name}
                 artistName={a.name}
                 image={a.image}
-                href={similarUrls.get(a.name)}
+                // Artists we already have are plain links (their ids come with the page);
+                // one we don't is created only when someone clicks it.
+                href={a.id ? toArtistUrl({ id: a.id, name: a.name }) : undefined}
                 onClick={() => navigateToSimilar(a.name)}
               />
             ))}

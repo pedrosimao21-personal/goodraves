@@ -93,7 +93,7 @@ export interface UserDataContextType {
   unsplitB2bSet: (b2bSetId: string, festivalId: string) => Promise<void>
   renameArtist: (festivalId: string, artistId: string, newName: string) => Promise<void>
   rateB2bSet: (b2bSetId: string, rating: number) => Promise<void>
-  loadB2bSets: (festivalId: string) => Promise<void>
+  loadB2bSets: (festivalId: string, preloaded?: B2bSetData[]) => Promise<void>
   // Reads
   isAttended: (eventId: string) => boolean
   isUpcoming: (eventId: string) => boolean

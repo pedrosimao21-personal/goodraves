@@ -6,6 +6,7 @@ import { useUserData } from '@/context/UserDataContext'
 import { getFestivalPhase } from '@/lib/festival-date'
 import type { TimetableData } from '@/db/actions/festivals'
 import type { FestivalPlaylistData } from '@/db/actions/festival-playlist'
+import type { B2bSetData } from '@/context/user-data-state'
 import FestivalHeader from './FestivalHeader'
 import LiveMode from './LiveMode'
 import FestivalAdminMenu from './FestivalAdminMenu'
@@ -21,19 +22,22 @@ type FestivalDetailProps = {
   initialTimetable?: TimetableData | null
   /** Server-fetched Spotify playlist; null when none was found, undefined when not looked up server-side. */
   initialPlaylist?: FestivalPlaylistData | null
+  /** Server-fetched B2B sets; undefined when not read server-side (custom festivals). */
+  initialB2bSets?: B2bSetData[]
 }
 
 export default function FestivalDetail({
   initialFestival = null,
   initialTimetable = null,
   initialPlaylist,
+  initialB2bSets,
 }: FestivalDetailProps) {
   const params = useParams()
   const id = Array.isArray(params.id) ? params.id[0] : (params.id ?? '')
   const router = useRouter()
   const { isAttended, isUpcoming, toggleFestival, getSeenCount, isAdmin } = useUserData()
   const { event, loading, error, spotifyData, playlist, timetable, refreshTimetable, reloadFestival } =
-    useFestivalData(id, { initialFestival, initialTimetable, initialPlaylist })
+    useFestivalData(id, { initialFestival, initialTimetable, initialPlaylist, initialB2bSets })
   const [showAdminMenu, setShowAdminMenu] = useState(false)
 
   if (loading) return <FestivalSkeleton />

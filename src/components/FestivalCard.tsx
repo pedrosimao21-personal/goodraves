@@ -9,6 +9,7 @@ import { formatDateRange } from '@/lib/format-date'
 import { isFestivalPast } from '@/lib/festival-date'
 import AttendToggle from './AttendToggle'
 import FriendsGoing from './FriendsGoing'
+import { isCrawler } from '@/lib/is-crawler'
 import styles from './FestivalCard.module.css'
 
 const CARD_IMAGE_SIZE = 400
@@ -82,6 +83,8 @@ export default memo(function FestivalCard({ event, skipImageFetch = false, frien
   useEffect(() => {
     if (skipImageFetch) return
     if (event.image) return
+    // A crawler gets the placeholder; the lookup would only wake the database.
+    if (isCrawler()) return
 
     const mainArtist = artistCount > 0 ? event.attractions[0].name : null
     const venueName = event.venue?.name ?? null

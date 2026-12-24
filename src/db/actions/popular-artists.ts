@@ -1,10 +1,13 @@
 "use server";
 
 import { artistPhotoUrl } from "@/db/artist-image-sql";
+import { artistPopularityOf } from "@/db/artist-popularity-sql";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { artists } from "@/db/schema";
 import { desc, gt } from "drizzle-orm";
+
+const popularity = artistPopularityOf(artists);
 
 const DEFAULT_POPULAR_LIMIT = 12;
 const MAX_POPULAR_LIMIT = 50;
@@ -14,7 +17,8 @@ export type PopularArtist = {
   id: string;
   name: string;
   imageUrl: string | null;
-  spotifyFollowers: number;
+  /** The largest audience count we have (RA followers, else stored Last.fm/Spotify counts). */
+  followers: number;
 };
 
 const getCachedPopularArtists = unstable_cache(
@@ -24,18 +28,18 @@ const getCachedPopularArtists = unstable_cache(
         id: artists.id,
         name: artists.name,
         imageUrl: artistPhotoUrl,
-        spotifyFollowers: artists.spotifyFollowers,
+        followers: popularity,
       })
       .from(artists)
-      .where(gt(artists.spotifyFollowers, 0))
-      .orderBy(desc(artists.spotifyFollowers))
+      .where(gt(popularity, 0))
+      .orderBy(desc(popularity))
       .limit(limit);
 
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
       imageUrl: r.imageUrl ?? null,
-      spotifyFollowers: r.spotifyFollowers ?? 0,
+      followers: Number(r.followers) || 0,
     }));
   },
   ["popular-artists"],
@@ -43,7 +47,7 @@ const getCachedPopularArtists = unstable_cache(
 );
 
 /**
- * Fetch the most popular artists ordered by Spotify followers descending.
+ * Fetch the most popular artists ordered by audience size (see artistPopularityOf).
  * Used for DJ suggestion chips on the Top DJs page. Public, non-user-specific
  * data — cached for an hour — and `limit` is clamped since it's a
  * client-supplied, unauthenticated argument.

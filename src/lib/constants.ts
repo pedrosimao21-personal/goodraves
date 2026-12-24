@@ -113,8 +113,6 @@ export const RATE_LIMIT_RETENTION_HOURS = 24;
  * here avoids the same magic ms expressions being redefined across action files.
  */
 export const SPOTIFY_STALE_MS = 60 * 24 * 60 * 60 * 1000;         // ~60 days
-export const LASTFM_STALE_MS = 7 * 24 * 60 * 60 * 1000;           // 7 days
-export const RELATED_ARTISTS_STALE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 export const RA_EVENTS_STALE_MS = 24 * 60 * 60 * 1000;            // 1 day
 
 /**

@@ -39,7 +39,7 @@ function isSnapshotCurrent(snapshot: ArtistData | null): boolean {
 
 /**
  * The artist: the cached DB snapshot first (from the server, or fetched here),
- * then a refresh of stale Spotify / Last.fm / RA data, only once it is due
+ * then a refresh of stale Spotify / RA data, only once it is due
  * (refreshDueAt), so most visits to the cached page make no database call. `initialArtist` is
  * re-applied when it changes, because Next reuses this component across
  * /artist/[id]/[name] navigations instead of remounting it.

@@ -10,6 +10,7 @@
 import { toIsoDate } from "@/lib/dates";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { withRetry } from "@/lib/retry";
+import { EMPTY_RA_ARTIST_DETAILS, RA_ARTIST_DETAIL_FIELDS, parseRAArtistDetails, type RAArtistDetails } from "./artist-details";
 
 const RETRY_OPTIONS = { retries: 2, baseDelayMs: 300 };
 export const RA_GRAPHQL_URL = "https://ra.co/graphql";
@@ -252,6 +253,7 @@ const GET_ARTIST_BY_SLUG_QUERY = `
       id
       name
       image
+      ${RA_ARTIST_DETAIL_FIELDS}
       country {
         name
         urlCode
@@ -272,7 +274,8 @@ const GET_ARTIST_BY_SLUG_QUERY = `
   }
 `;
 
-export type RArtistData = {
+/** Bio, follower count and related artists come along too: see artist-details.ts. */
+export type RArtistData = RAArtistDetails & {
   raArtistId: string | null;
   /** The artist's name as RA spells it, to verify the slug lookup found the same artist. */
   name: string | null;
@@ -284,85 +287,69 @@ export type RArtistData = {
 };
 
 /**
- * Convert artist name to RA slug format.
- * "Charlotte de Witte" → "charlottedewitte"
- * "Adam Beyer" → "adambeyer"
+ * RA's slug for a name: lower-case letters and digits only, accents folded
+ * ("Charlotte de Witte" -> "charlottedewitte", "Patrice Bäumel" -> "patricebaumel").
  */
-function artistNameToSlug(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+export function raSlugFor(name: string): string {
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 /**
- * Fetch artist data from RA by name (converted to slug).
- * Returns RA artist ID, country info, and upcoming events in a single call.
- * This is more efficient than making separate calls for ID and events.
+ * Fetch artist data from RA by name (converted to slug): RA artist ID, country, photo,
+ * upcoming events, bio, followers and related artists, in a single call.
+ * An artist RA doesn't have gives an empty result; a failed request THROWS, so a caller
+ * never mistakes an outage for "not on RA" and overwrites stored data with nothing.
  */
 export async function fetchRArtistByName(artistName: string): Promise<RArtistData> {
-  const emptyResult: RArtistData = {
-    raArtistId: null,
-    name: null,
-    imageUrl: null,
-    countryCode: null,
-    countryName: null,
-    events: [],
-  };
+  const slug = raSlugFor(artistName);
+  const json = await withRetry(async () => {
+    const res = await fetchWithTimeout(RA_GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": RA_USER_AGENT,
+        "Referer": `${RA_ARTIST_BASE_URL}/${slug}`,
+      },
+      body: JSON.stringify({
+        query: GET_ARTIST_BY_SLUG_QUERY,
+        variables: { slug },
+      }),
+    });
+    if (!res.ok) throw new Error(`RA API returned ${res.status} for artist slug ${slug}`);
+    return res.json();
+  }, RETRY_OPTIONS);
 
-  try {
-    const slug = artistNameToSlug(artistName);
-
-    const json = await withRetry(async () => {
-      const res = await fetchWithTimeout(RA_GRAPHQL_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": RA_USER_AGENT,
-          "Referer": `${RA_ARTIST_BASE_URL}/${slug}`,
-        },
-        body: JSON.stringify({
-          query: GET_ARTIST_BY_SLUG_QUERY,
-          variables: { slug },
-        }),
-      });
-      if (!res.ok) throw new Error(`RA API returned ${res.status} for artist slug ${slug}`);
-      return res.json();
-    }, RETRY_OPTIONS);
-
-    const artistData = json?.data?.artist;
-    
-    if (!artistData) {
-      // Artist not found on RA - this is normal for lesser-known artists
-      return emptyResult;
-    }
-
-    const todayStr = toIsoDate(new Date());
-
-    const events: RAUpcomingEvent[] = (artistData.events ?? [])
-      .filter((e: any) => {
-        if (!e?.id || !e.date) return false;
-        const eventDate = e.date.slice(0, 10);
-        return eventDate >= todayStr;
-      })
-      .slice(0, MAX_UPCOMING_EVENTS)
-      .map((e: any): RAUpcomingEvent => ({
-        id: String(e.id),
-        title: e.title ?? "Untitled Event",
-        date: e.date.slice(0, 10),
-        startTime: e.startTime ?? null,
-        venue: e.venue?.name ?? null,
-        city: e.venue?.area?.name ?? null,
-        raUrl: `https://ra.co/events/${e.id}`,
-      }));
-
-    return {
-      raArtistId: String(artistData.id),
-      name: artistData.name ?? null,
-      imageUrl: artistData.image ?? null,
-      countryCode: artistData.country?.urlCode ?? null,
-      countryName: artistData.country?.name ?? null,
-      events,
-    };
-  } catch (err) {
-    console.error(`[ra/client] Failed to fetch RA artist by name "${artistName}":`, err);
-    return emptyResult;
+  const artistData = json?.data?.artist;
+  if (!artistData && json?.errors?.length) {
+    throw new Error(`RA API error for artist slug ${slug}: ${json.errors[0]?.message ?? "unknown"}`);
   }
+  // Not on RA ({ artist: null }) - normal for lesser-known artists.
+  if (!artistData) return { ...EMPTY_RA_ARTIST_DETAILS, raArtistId: null, name: null, imageUrl: null, countryCode: null, countryName: null, events: [] };
+
+  return {
+    raArtistId: String(artistData.id),
+    name: artistData.name ?? null,
+    imageUrl: artistData.image ?? null,
+    countryCode: artistData.country?.urlCode ?? null,
+    countryName: artistData.country?.name ?? null,
+    events: toUpcomingEvents(artistData.events),
+    ...parseRAArtistDetails(artistData),
+  };
+}
+
+/** RA's events from today on, capped at MAX_UPCOMING_EVENTS. */
+function toUpcomingEvents(events: any[] | null | undefined): RAUpcomingEvent[] {
+  const todayStr = toIsoDate(new Date());
+  return (events ?? [])
+    .filter((e: any) => e?.id && e.date && e.date.slice(0, 10) >= todayStr)
+    .slice(0, MAX_UPCOMING_EVENTS)
+    .map((e: any): RAUpcomingEvent => ({
+      id: String(e.id),
+      title: e.title ?? "Untitled Event",
+      date: e.date.slice(0, 10),
+      startTime: e.startTime ?? null,
+      venue: e.venue?.name ?? null,
+      city: e.venue?.area?.name ?? null,
+      raUrl: `https://ra.co/events/${e.id}`,
+    }));
 }

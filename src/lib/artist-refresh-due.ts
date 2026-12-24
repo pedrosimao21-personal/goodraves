@@ -1,9 +1,4 @@
-import {
-  LASTFM_STALE_MS,
-  RA_EVENTS_STALE_MS,
-  RELATED_ARTISTS_STALE_MS,
-  SPOTIFY_STALE_MS,
-} from '@/lib/constants'
+import { RA_EVENTS_STALE_MS, SPOTIFY_STALE_MS } from '@/lib/constants'
 
 type FetchedAt = Date | string | null | undefined
 
@@ -11,12 +6,9 @@ type FetchedAt = Date | string | null | undefined
 // keeps failing (its stamp never moves) from making every visit ask again.
 const MIN_REFRESH_INTERVAL_MS = RA_EVENTS_STALE_MS
 
-/** The fetch times that decide when an artist's Spotify / Last.fm / RA data goes stale. */
+/** The fetch times that decide when an artist's Spotify / RA data goes stale. */
 export type ArtistFetchStamps = {
-  spotifyId: string | null
   spotifyFetchedAt: FetchedAt
-  lastfmFetchedAt: FetchedAt
-  relatedArtistsFetchedAt: FetchedAt
   raEventsFetchedAt: FetchedAt
 }
 
@@ -38,19 +30,11 @@ function staleAt(fetchedAt: FetchedAt, staleMs: number): number {
  * page, so a visit before then makes no database call.
  */
 export function getArtistRefreshDueAt(stamps: ArtistFetchStamps): number {
-  const due = [
-    staleAt(stamps.lastfmFetchedAt, LASTFM_STALE_MS),
+  const due = Math.min(
     staleAt(stamps.spotifyFetchedAt, SPOTIFY_STALE_MS),
     staleAt(stamps.raEventsFetchedAt, RA_EVENTS_STALE_MS),
-  ]
-  // Related artists come from Spotify, so they only go stale for a Spotify-matched artist.
-  if (stamps.spotifyId !== null) due.push(staleAt(stamps.relatedArtistsFetchedAt, RELATED_ARTISTS_STALE_MS))
-  const lastFetch = Math.max(
-    toMs(stamps.lastfmFetchedAt),
-    toMs(stamps.spotifyFetchedAt),
-    toMs(stamps.relatedArtistsFetchedAt),
-    toMs(stamps.raEventsFetchedAt),
   )
+  const lastFetch = Math.max(toMs(stamps.spotifyFetchedAt), toMs(stamps.raEventsFetchedAt))
   const earliest = lastFetch > 0 ? lastFetch + MIN_REFRESH_INTERVAL_MS : 0
-  return Math.max(Math.min(...due), earliest)
+  return Math.max(due, earliest)
 }

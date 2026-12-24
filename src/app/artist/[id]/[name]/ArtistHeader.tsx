@@ -27,7 +27,9 @@ function buildStats(artist: ArtistData | null, averageRating: number, seenCount:
   const stats: Stat[] = []
   if (seenCount > 0) stats.push({ value: `${seenCount}×`, label: 'Seen by you' })
   if (averageRating > 0) stats.push({ value: averageRating.toFixed(1), label: 'Your average', rating: averageRating })
-  if ((artist?.spotifyFollowers ?? 0) > 0) {
+  if ((artist?.raFollowers ?? 0) > 0) {
+    stats.push({ value: formatFollowers(artist?.raFollowers), label: 'RA followers' })
+  } else if ((artist?.spotifyFollowers ?? 0) > 0) {
     stats.push({ value: formatFollowers(artist?.spotifyFollowers), label: 'Spotify followers' })
   } else if ((artist?.lastfmListeners ?? 0) > 0) {
     stats.push({ value: formatFollowers(artist?.lastfmListeners), label: 'Last.fm listeners' })

@@ -207,10 +207,11 @@ export const artists = pgTable("artists", {
   spotifyFetchedAt: timestamp("spotify_fetched_at", { withTimezone: true }),
   // Last time the stored Spotify match was checked against the artist's name.
   spotifyVerifiedAt: timestamp("spotify_verified_at", { withTimezone: true }),
-  // Related artists (Spotify)
+  // Related artists (Spotify). No longer filled: Spotify refuses this app the endpoint.
   relatedArtists: text("related_artists"),  // JSON { id, name, image, followers }[]
   relatedArtistsFetchedAt: timestamp("related_artists_fetched_at", { withTimezone: true }),
-  // Last.fm cache
+  // Last.fm cache. No longer refreshed (Last.fm's API needs Pro since Dec 2026); kept as the
+  // fallback for artists without the RA equivalents below.
   lastfmId: text("lastfm_id"),             // mbid
   lastfmBio: text("lastfm_bio"),
   lastfmListeners: integer("lastfm_listeners"),
@@ -222,6 +223,10 @@ export const artists = pgTable("artists", {
   raArtistId: text("ra_artist_id"),
   raUpcomingEvents: text("ra_upcoming_events"),   // JSON RAUpcomingEvent[]
   raEventsFetchedAt: timestamp("ra_events_fetched_at", { withTimezone: true }),
+  // From the RA profile, refreshed with the events; written only when RA's name matches ours.
+  raBio: text("ra_bio"),
+  raFollowers: integer("ra_followers"),
+  raRelatedArtists: text("ra_related_artists"),   // JSON { raArtistId, name }[]
   // Last RA photo lookup (found or not), so artists not on RA aren't re-queried daily.
   raPhotoCheckedAt: timestamp("ra_photo_checked_at", { withTimezone: true }),
   // Country (from RA)

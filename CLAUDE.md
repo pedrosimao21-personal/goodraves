@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Goodraves is a Next.js 15 (App Router) web app for discovering electronic music
 festivals/raves, tracking attendance, and rating DJs. It enriches event and artist
 data from external services (Resident Advisor, FestivalFans, Partyflock, Spotify,
-Last.fm, Wikipedia) and caches the results in a Neon Postgres database via Drizzle.
+Wikipedia) and caches the results in a Neon Postgres database via Drizzle.
 
 ## Commands
 
@@ -20,7 +20,7 @@ npm run db:migrate:down       # Roll back the most recent migration
 npm run db:migrate:create -- <name>  # Scaffold migrations/<timestamp>_<name>.sql
 
 # Maintenance scripts (run with tsx; those hitting the DB need DATABASE_URL)
-npx tsx scripts/clear-artist-cache.ts               # Clear cached Spotify/Last.fm/RA artist data
+npx tsx scripts/clear-artist-cache.ts               # Clear cached Spotify/RA (and old Last.fm) artist data
 npx tsx scripts/cleanup-artist-data.ts [--dry-run]  # Fix encoding/junk artist records
 npx tsx --env-file=.env scripts/import-pf-agenda.ts    # Backfill/re-run the daily Partyflock agenda import
 npx tsx --env-file=.env scripts/refresh-pf-festivals.ts # Force the Partyflock festival refresh (7-/2-day checkpoints)
@@ -42,7 +42,7 @@ npx tsx --env-file=.env.local scripts/backfill-festival-schedules.ts [--dry-run]
 There is **no test suite** in this repo — do not assume `npm test` exists.
 
 Environment variables (`.env`, see `.env.example`): `AUTH_SECRET`, `DATABASE_URL`,
-`LASTFM_KEY`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` (mail; in dev, unset prints it to the console).
+`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` (mail; in dev, unset prints it to the console).
 
 ## Git workflow
 
@@ -94,14 +94,18 @@ actions from `@/db/actions/festivals`; the submodules are the implementation.
 **External services live in `src/services/<provider>/`** with a `client.ts` (HTTP/GraphQL
 calls, raw responses) and usually a `parser.ts` (maps raw responses to app types).
 Providers: `ra` (Resident Advisor GraphQL), `festivalfans`, `partyflock`, `spotify`,
-`lastfm`, `wikipedia`. Server actions in `db/actions/` orchestrate these clients and
+`wikipedia`. Server actions in `db/actions/` orchestrate these clients and
 persist results. Keep HTTP/parsing in `services/`; keep DB logic in `db/actions/`.
 
 **Artist enrichment is cached in the DB with staleness windows.** The `artists` table
-stores Spotify, Last.fm, and RA data inline as columns (JSON blobs stored as `text`,
-e.g. `spotifyAlbums`, `lastfmSimilar`, `raUpcomingEvents`) alongside `*FetchedAt`
-timestamps. Refetch only when stale (Spotify ~60 days, Last.fm ~7 days). Don't hit the
-external APIs on every render.
+stores Spotify and RA data inline as columns (JSON blobs stored as `text`,
+e.g. `spotifyAlbums`, `raRelatedArtists`, `raUpcomingEvents`) alongside `*FetchedAt`
+timestamps. Refetch only when stale (Spotify ~60 days, RA 1 day). Don't hit the
+external APIs on every render. RA's profile gives the bio, followers and related artists
+(`src/services/ra/artist-details.ts`). Last.fm is gone (its API needs a paid Pro subscription
+since Dec 2026) and Spotify refuses this app followers, genres, related artists and top tracks;
+the `lastfm_*` columns, stored top tracks and `artist_genres` are what they gave before, kept as
+a fallback and never refreshed.
 
 **Client state: `UserDataContext`** (`src/context/`) holds the user's festivals/ratings,
 does optimistic updates, then calls server actions. It loads in the browser (`getFullUserData`).
@@ -157,7 +161,7 @@ Partyflock party for timetable import, independent of `source`; `lineup_checked_
 pre-existing rows; `pf_link_checked_at` throttles the daily cron's Partyflock timetable search;
 `start_time`/`end_time` are the announced clock times (RA), and `end_date` follows "a night belongs to the day it started" —
 see `src/lib/event-schedule.ts`; `times_checked_at` paces the RA re-read in `festival-ra-schedule-core.ts`),
-`artists` (our own R2 copy of each photo: `mirrored_image_url` (512 px; the 128 px file ends `-128.webp`) made from `mirrored_from`, shown only while it equals `image_url`, so queries read `artistPhotoUrl` from `src/db/artist-image-sql.ts`, never `artists.imageUrl`, and every `<Image>` goes through `src/lib/image-loader.ts`; made by `artist-photo-mirror-core.ts`. Photos: `image_source` is `ra`|`spotify`|`manual`, `image_locked` = an admin fixed it; RA's curated
+`artists` (`ra_bio`/`ra_followers`/`ra_related_artists` from the RA profile, written only when RA's name matches ours — see `artist-ra-profile-core.ts`; our own R2 copy of each photo: `mirrored_image_url` (512 px; the 128 px file ends `-128.webp`) made from `mirrored_from`, shown only while it equals `image_url`, so queries read `artistPhotoUrl` from `src/db/artist-image-sql.ts`, never `artists.imageUrl`, and every `<Image>` goes through `src/lib/image-loader.ts`; made by `artist-photo-mirror-core.ts`. Photos: `image_source` is `ra`|`spotify`|`manual`, `image_locked` = an admin fixed it; RA's curated
 profile photo is preferred over Spotify's name match and neither replaces a locked one — see
 `artist-photo-core.ts` and `artist-image-guard.ts`; `ra_photo_checked_at` / `spotify_verified_at` pace the daily jobs),
 `users` (`avatar_url` is the profile photo's public URL in the R2 bucket, one file per user, uploaded through `/api/avatar` and handled in `src/db/avatar-core.ts`; an `email` is only usable for login/password reset once `email_verified_at` is set; emailed confirm/reset links are single-use hashed rows in `auth_tokens`, see `src/db/auth-tokens.ts`), `user_notification_settings` (opt-in reminder/recap switches, off by default) and `notification_sends` (ledger the daily cron claims a message in before sending, so it never repeats one, and counts against the daily send limit — see `notification-send-core.ts`), `festival_artists` (lineup join), `genres`/`artist_genres` (artist↔genre join),

@@ -1,5 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { artistPopularityOf } from "@/db/artist-popularity-sql";
 import { artists, festivalArtists, festivals } from "@/db/schema";
 
 /** Artists a venue night's display name spells out; the rest are counted ("+6"). */
@@ -32,8 +33,8 @@ const isVenueNight = sql`(
   AND strpos(${squashed(festivals.venue)}, ${squashed(festivals.name)}) > 0
 )`;
 
-/** Last.fm listeners or Spotify followers, whichever is known: the best guess at who headlines. */
-const artistPopularity = sql`GREATEST(COALESCE(${billedArtist.lastfmListeners}, 0), COALESCE(${billedArtist.spotifyFollowers}, 0))`;
+/** The best guess at who headlines. */
+const artistPopularity = artistPopularityOf(billedArtist);
 
 const billedCount = sql.raw(String(BILLED_ARTIST_COUNT));
 

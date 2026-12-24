@@ -18,13 +18,13 @@ function toArtistUrl(artist: CreatedArtist): string {
   return `/artist/${artist.id}/${encodeURIComponent(artist.name)}`
 }
 
-function About({ bio }: { bio: string }) {
+function About({ bio, source }: { bio: string; source: string | null }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const paragraphs = bio.split('\n').filter(Boolean)
   const visible = isExpanded ? paragraphs : paragraphs.slice(0, BIO_PREVIEW_PARAGRAPHS)
   return (
     <section>
-      <SectionHeading title="About" meta="Last.fm" size="sm" />
+      <SectionHeading title="About" meta={source ?? undefined} size="sm" />
       <div className={styles.bio}>
         {visible.map((para, i) => <p key={i}>{para}</p>)}
       </div>
@@ -57,7 +57,7 @@ export default function ArtistAside({ artistId, artist, refreshing, reportSent, 
 
   return (
     <aside className={styles.aside}>
-      {artist?.lastfmBio && <About bio={artist.lastfmBio} />}
+      {artist?.bio && <About bio={artist.bio} source={artist.bioSource} />}
 
       <div>
         <label className={`mono ${styles.label}`} htmlFor="artist-notes">Your notes</label>
@@ -72,11 +72,11 @@ export default function ArtistAside({ artistId, artist, refreshing, reportSent, 
         />
       </div>
 
-      {(artist?.lastfmSimilar?.length ?? 0) > 0 && (
+      {(artist?.similarArtists?.length ?? 0) > 0 && (
         <section>
           <SectionHeading title="Similar artists" size="sm" />
           <div className={styles.similarGrid}>
-            {artist!.lastfmSimilar.map(a => (
+            {artist!.similarArtists.map(a => (
               <SimilarArtistCard
                 key={a.name}
                 artistName={a.name}

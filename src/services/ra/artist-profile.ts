@@ -66,10 +66,7 @@ export async function lookupRAArtistById(raArtistId: string): Promise<RAProfileL
   }
 }
 
-/** RA's slug for a name: lower-case letters and digits only ("Charlotte de Witte" -> "charlottedewitte"). */
-export function raSlugFor(name: string): string {
-  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-}
+export { raSlugFor } from "./client";
 
 /** An artist by RA's slug (derived from the name). The caller must check the returned name matches. */
 export async function lookupRAArtistBySlug(slug: string): Promise<RAProfileLookup> {

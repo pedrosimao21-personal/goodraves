@@ -1,6 +1,7 @@
 "use server";
 
 import { artistPhotoUrl } from "@/db/artist-image-sql";
+import { artistPopularityOf } from "@/db/artist-popularity-sql";
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
 import { artists } from "@/db/schema";
@@ -54,6 +55,6 @@ export async function searchArtists(query: string): Promise<ArtistSearchResult[]
     .select({ artistId: artists.id, name: artists.name, imageUrl: artistPhotoUrl, upcomingCount })
     .from(artists)
     .where(sql`${artists.name} ILIKE ${`%${escaped}%`}`)
-    .orderBy(matchRank, sql`${upcomingCount} DESC`, sql`${artists.spotifyFollowers} DESC NULLS LAST`, artists.name)
+    .orderBy(matchRank, sql`${upcomingCount} DESC`, sql`${artistPopularityOf(artists)} DESC`, artists.name)
     .limit(MAX_ARTIST_SEARCH_RESULTS);
 }

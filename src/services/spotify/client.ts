@@ -251,49 +251,6 @@ export async function spotifyGetPlaylistArtistNames(playlistId: string): Promise
   return null;
 }
 
-export async function spotifyGetArtistTopTracks(spotifyId: string) {
-  try {
-    const data = await apiFetch(`/artists/${spotifyId}/top-tracks`, {
-      market: SPOTIFY_MARKET,
-    });
-
-    return (data.tracks ?? []).slice(0, 8).map((t: any) => ({
-      name: t.name,
-      playcount: t.popularity ?? 0,
-      url: t.external_urls?.spotify ?? null,
-      listeners: 0,
-      previewUrl: t.preview_url ?? null,
-    }));
-  } catch (err) {
-    if (err instanceof Error && err.message.includes("403")) {
-      console.warn(`[spotify] Top tracks unavailable for ${spotifyId} — endpoint requires user auth`);
-      return [];
-    }
-    throw err;
-  }
-}
-/**
- * Search Spotify for a specific track by artist + track name.
- * Returns the 30-second preview URL if available, or null.
- * Uses /search which works with client_credentials (no user auth needed).
- */
-export async function spotifySearchTrackPreview(
-  artistName: string,
-  trackName: string
-): Promise<string | null> {
-  try {
-    const data = await apiFetch("/search", {
-      q: `artist:${artistName} track:${trackName}`,
-      type: "track",
-      limit: 1,
-      market: SPOTIFY_MARKET,
-    });
-    return data.tracks?.items?.[0]?.preview_url ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export async function spotifyGetArtistAlbums(
   spotifyId: string,
   limit = DEFAULT_ALBUM_LIMIT
@@ -336,22 +293,6 @@ export async function hasSpotifyKeys() {
   return !!(CLIENT_ID && CLIENT_SECRET);
 }
 
-export async function spotifyGetRelatedArtists(spotifyId: string) {
-  try {
-    const data = await apiFetch(`/artists/${spotifyId}/related-artists`);
-    return (data.artists ?? [])
-      .filter((a: any) => a !== null && a.id)
-      .slice(0, 6)
-      .map(normalizeArtist);
-  } catch (err) {
-    if (err instanceof Error && err.message.includes("403")) {
-      console.warn(`[spotify] Related artists unavailable for ${spotifyId} — endpoint requires user auth`);
-      return [];
-    }
-    throw err;
-  }
-}
-
 /**
  * Fetch multiple artists by Spotify ID and return a map of
  * spotifyId → normalized artist data.
@@ -382,24 +323,4 @@ export async function spotifyGetArtistsBatch(
     });
   }
   return results;
-}
-
-/**
- * Batch-search multiple artist names in parallel with a single server action call.
- * Returns a map of artistName → enriched artist data (or null if not found).
- */
-export async function spotifySearchArtistsBatch(
-  names: string[]
-): Promise<Record<string, Awaited<ReturnType<typeof spotifySearchArtist>>>> {
-  const results = await Promise.all(
-    names.map(async (name) => {
-      try {
-        const result = await spotifySearchArtist(name);
-        return [name, result] as const;
-      } catch {
-        return [name, null] as const;
-      }
-    })
-  );
-  return Object.fromEntries(results);
 }

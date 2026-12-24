@@ -5,7 +5,7 @@ import { enrichArtistNamesBatch } from '@/db/actions/artists'
 
 const BATCH_SIZE = 10
 
-/** Hook to batch-fetch Spotify + Last.fm data for a list of artist names */
+/** Hook to batch-fetch photos and genres for a list of artist names */
 export function useSpotifyEnrichment(
   artistNames: string[],
   onEnrich?: (results: Record<string, any>) => void

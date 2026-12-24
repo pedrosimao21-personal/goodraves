@@ -23,6 +23,9 @@ async function main() {
     raArtistId: null,
     raUpcomingEvents: null,
     raEventsFetchedAt: null,
+    raBio: null,
+    raFollowers: null,
+    raRelatedArtists: null,
     countryCode: null,
     countryName: null,
   };

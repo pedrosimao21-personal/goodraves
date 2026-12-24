@@ -1,6 +1,6 @@
 # Goodraves
 
-A web app for discovering electronic music festivals and raves, tracking what you've attended, and rating the DJs you saw. Festival and artist data is enriched from Resident Advisor, FestivalFans, Partyflock, Spotify, Last.fm, and Wikipedia.
+A web app for discovering electronic music festivals and raves, tracking what you've attended, and rating the DJs you saw. Festival and artist data is enriched from Resident Advisor, FestivalFans, Partyflock, Spotify, and Wikipedia.
 
 ## Getting Started
 
@@ -17,7 +17,6 @@ Copy `.env.example` to `.env` and fill in the values:
 |---|---|
 | `AUTH_SECRET` | NextAuth session signing secret (generate with `openssl rand -base64 32`); also signs the unsubscribe links in notification emails, so changing it breaks the links already sent |
 | `DATABASE_URL` | Neon Postgres connection string |
-| `LASTFM_KEY` | Last.fm API key (from https://www.last.fm/api/account/create) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Resend API key and the sender (`Goodraves <noreply@goodraves.com>`, on a domain verified in Resend) for confirm-email and password-reset mails. Unset in local dev, the mail and its link are printed to the server console |
 | `R2_ENDPOINT` / `R2_BUCKET` / `R2_PUBLIC_URL` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Cloudflare R2 bucket for profile photos: the account's S3 URL (no bucket name, `.eu.` for an EU bucket), the bucket, the public domain it is served from (`https://img.goodraves.com`) and a token limited to that bucket. Unset, photo upload answers "not available". R2 bills past its free tier (10 GB, 1M writes, 10M reads a month): the upload route caps writes (see `AVATAR_*` in `src/lib/constants.ts`) and photos are tiny |
 | `SPOTIFY_CLIENT_ID` | Spotify app client ID (from https://developer.spotify.com/dashboard) |
@@ -101,8 +100,8 @@ npm run db:migrate:down  # Roll back the most recent migration
 | `user_notification_settings` | One row per user who touched Notifications on the profile: `next_rave_reminder` and `monthly_recap` switches, both off by default. Mail only goes to a confirmed address |
 | `notification_sends` | Ledger of notification emails, keyed by user, kind and `ref` (festival id, or `YYYY-MM` for a recap). A message is claimed here before it is sent, so the daily cron never repeats one, and today's rows count against the daily send limit; rows older than 90 days are pruned |
 | `festivals` | Festivals/events (PK is text like `ra-2403879`). `source` is `"ra"`, `"custom"`, `"external"`, `"festivalfans"`, or `"partyflock"`. Includes Partyflock `interested_count`/`visitors_count` and an optional `pf_party_id` linking to a Partyflock party for timetable import, independent of `source`. `lineup_checked_at`/`image_checked_at` record the last on-demand lineup/image backfill attempt so a festival with nothing to import isn't re-scraped on every view. `country_code`/`country_name` back the search country filter — populated at import time, backfilled for older rows by `scripts/backfill-festival-countries.ts`. `pf_link_checked_at` records the daily cron's last unsuccessful Partyflock timetable search, so unmatched festivals aren't re-searched every day. `start_time`/`end_time` hold the announced clock times (RA) and `end_date` follows "a night belongs to the day it started" (an event ending by noon the next morning is one day); `times_checked_at` records the last RA re-read of the dates/times. `mirrored_image_url` is our own WebP copy of the flyer in the R2 bucket, made from `mirrored_from` and used only while that equals `image_url` (pages read `festivalFlyerUrl` from `src/db/festival-flyer-sql.ts`), so flyers skip Vercel's image optimiser |
-| `artists` | Artists with inline-cached enrichment: Spotify (stale after 60 days), Last.fm (7 days), Resident Advisor, plus country. JSON blobs stored as `text` alongside `*_fetched_at` timestamps. `image_url` is the artist's photo and `image_source` says where it came from (`ra` preferred, `spotify`, or `manual`); `image_locked` stops any automatic lookup replacing an admin's fix. `mirrored_image_url` is our own WebP copy of the photo in the R2 bucket, made from `mirrored_from` (the `image_url` at the time) and used only while the two match; `image_mirror_failed_at` paces retries when the source has gone |
-| `genres` / `artist_genres` | Normalized genres (from Last.fm tags) and the artist↔genre join |
+| `artists` | Artists with inline-cached enrichment: Spotify (stale after 60 days) and Resident Advisor (1 day: events, plus `ra_bio`, `ra_followers` and `ra_related_artists` from the profile), plus country. The `lastfm_*` columns hold what Last.fm gave before its API went Pro-only (Dec 2026), kept as a fallback. JSON blobs stored as `text` alongside `*_fetched_at` timestamps. `image_url` is the artist's photo and `image_source` says where it came from (`ra` preferred, `spotify`, or `manual`); `image_locked` stops any automatic lookup replacing an admin's fix. `mirrored_image_url` is our own WebP copy of the photo in the R2 bucket, made from `mirrored_from` (the `image_url` at the time) and used only while the two match; `image_mirror_failed_at` paces retries when the source has gone |
+| `genres` / `artist_genres` | Normalized genres and the artist↔genre join (from Last.fm tags, which stopped in Dec 2026; no source we can call has genres now) |
 | `festival_genres` | Festival↔genre join (from the Partyflock genre estimate) |
 | `festival_artists` | Lineup join between festivals and artists |
 | `festival_b2b_sets` / `festival_b2b_set_members` | Back-to-back sets split into their individual member artists |
@@ -120,8 +119,8 @@ npm run db:migrate:down  # Roll back the most recent migration
 
 ### External data sources
 
-- **Resident Advisor** (GraphQL) — festivals, lineups, artist IDs, upcoming events, country.
+- **Resident Advisor** (GraphQL) — festivals, lineups, artist IDs, upcoming events, country, profile photo, bio, follower count, related artists.
 - **FestivalFans** / **Partyflock** — additional festival listings and interest/visitor counts.
-- **Spotify** — artist ID, image, followers, albums, related artists (cached).
-- **Last.fm** — MusicBrainz ID, bio, listeners/playcount, similar artists, top tracks, genre tags (cached).
+- **Spotify** — artist ID, image, albums (cached). It no longer gives this app followers, genres, related artists or top tracks.
+- **Last.fm** — no longer called: its API needs a paid Pro subscription since December 2026. Bios, listener counts, similar artists, top tracks and genres it gave before stay as a fallback.
 - **Wikipedia** — supplementary artist info.

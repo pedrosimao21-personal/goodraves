@@ -10,6 +10,7 @@ async function main() {
     imageUrl: null,
     spotifyFollowers: null,
     spotifyAlbums: null,
+    spotifyTopTracks: null,
     spotifyFetchedAt: null,
     relatedArtists: null,
     relatedArtistsFetchedAt: null,

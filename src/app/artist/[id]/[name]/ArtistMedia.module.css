@@ -19,26 +19,6 @@
   color: var(--gr-tx3);
 }
 
-.preview {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: none;
-  border: 1px solid var(--gr-line2);
-  border-radius: var(--gr-radius);
-  color: var(--gr-tx);
-  cursor: pointer;
-}
-
-.previewOn {
-  background: var(--gr-tx);
-  border-color: var(--gr-tx);
-  color: var(--gr-bg);
-}
-
 .trackName {
   min-width: 0;
   overflow: hidden;
@@ -50,7 +30,7 @@
   text-decoration: underline;
 }
 
-.trackPlays {
+.trackDetail {
   color: var(--gr-tx3);
 }
 

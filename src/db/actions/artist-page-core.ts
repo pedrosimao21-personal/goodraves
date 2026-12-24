@@ -1,7 +1,12 @@
 import { unstable_cache } from "next/cache";
 import { getArtistDataSnapshot, type ArtistData } from "./artists";
 import { fetchPublicArtistFollowContext, type ArtistFollowContext } from "./artist-follow-context-core";
-import { ALL_ARTIST_PAGES_CACHE_TAG, ARTIST_PAGE_CACHE_SECONDS, artistPageCacheTag } from "@/lib/artist-page-cache";
+import {
+  ALL_ARTIST_PAGES_CACHE_TAG,
+  ARTIST_PAGE_CACHE_SECONDS,
+  ARTIST_PAGE_CACHE_VERSION,
+  artistPageCacheTag,
+} from "@/lib/artist-page-cache";
 import { isUuid } from "@/lib/uuid";
 
 export type ArtistPageData = {
@@ -28,7 +33,7 @@ export async function getArtistPageData(artistId: string): Promise<ArtistPageDat
   if (!isUuid(artistId)) return NOT_FOUND;
   return unstable_cache(
     fetchArtistPageData,
-    ["artist-page"],
+    ["artist-page", ARTIST_PAGE_CACHE_VERSION],
     { revalidate: ARTIST_PAGE_CACHE_SECONDS, tags: [artistPageCacheTag(artistId), ALL_ARTIST_PAGES_CACHE_TAG] }
   )(artistId);
 }

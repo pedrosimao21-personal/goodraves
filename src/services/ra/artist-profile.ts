@@ -8,10 +8,11 @@
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { withRetry } from "@/lib/retry";
 import { RA_ARTIST_BASE_URL, RA_GRAPHQL_URL, RA_USER_AGENT } from "./client";
+import { RA_ARTIST_DETAIL_FIELDS, parseRAArtistDetails, type RAArtistDetails } from "./artist-details";
 
 const RETRY_OPTIONS = { retries: 2, baseDelayMs: 300 };
 
-const PROFILE_FIELDS = "id name image country { name urlCode }";
+const PROFILE_FIELDS = `id name image country { name urlCode } ${RA_ARTIST_DETAIL_FIELDS}`;
 
 const GET_PROFILE_BY_ID_QUERY = `query GET_ARTIST_PROFILE($id: ID!) { artist(id: $id) { ${PROFILE_FIELDS} } }`;
 const GET_PROFILE_BY_SLUG_QUERY = `query GET_ARTIST_PROFILE_BY_SLUG($slug: String!) { artist(slug: $slug) { ${PROFILE_FIELDS} } }`;
@@ -23,6 +24,8 @@ export type RAArtistProfile = {
   imageUrl: string | null;
   countryCode: string | null;
   countryName: string | null;
+  /** Bio, follower count and related artists. */
+  details: RAArtistDetails;
 };
 
 export type RAProfileLookup =
@@ -53,6 +56,7 @@ function toLookup(json: any): RAProfileLookup {
       imageUrl: artist.image ?? null,
       countryCode: artist.country?.urlCode ?? null,
       countryName: artist.country?.name ?? null,
+      details: parseRAArtistDetails(artist),
     },
   };
 }

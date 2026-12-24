@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { eq, inArray, sql } from "drizzle-orm";
 import { artists, genres, artistGenres } from "@/db/schema";
 import { spotifySearchArtist, spotifyGetArtistAlbums } from "@/services/spotify/client";
+import { spotifySearchArtistTopTracks, type SpotifyTopTrack } from "@/services/spotify/artist-tracks";
 import { fetchRArtistByName, type RArtistData, type RAUpcomingEvent } from "@/services/ra/client";
 import { requireAuth, enforceRateLimit } from "./festival-helpers";
 import { canSpotifyReplacePhoto, raPhotoFieldsFromLookup, spotifyPhotoFields } from "./artist-image-guard";
@@ -24,11 +25,11 @@ import {
   RA_EVENTS_STALE_MS,
 } from "@/lib/constants";
 
-// Where external artist data comes from: Spotify (match, photo, releases) and Resident
-// Advisor (bio, followers, related artists, upcoming events, photo, country). Last.fm is
-// gone: its API needs a paid Pro subscription since December 2026. Spotify no longer gives
-// this app followers, related artists, top tracks or previews. What either stored before
-// stays as a fallback (lastfm_* columns, top tracks, genres).
+// Where external artist data comes from: Spotify (match, photo, releases, top tracks via its
+// track search) and Resident Advisor (bio, followers, related artists, upcoming events, photo,
+// country). Last.fm is gone: its API needs a paid Pro subscription since December 2026. Spotify
+// no longer gives this app followers, genres, related artists, top tracks or previews. The bio,
+// similar artists, top tracks and genres Last.fm gave before stay as a fallback.
 
 function isStaleSpotify(fetchedAt: Date | string | null | undefined): boolean {
   if (!fetchedAt) return true;
@@ -43,6 +44,7 @@ function isStaleRAEvents(fetchedAt: Date | null | undefined): boolean {
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
+// Cached inside artist pages: bump ARTIST_PAGE_CACHE_VERSION when this shape changes.
 export type ArtistData = {
   id: string;
   name: string;
@@ -60,7 +62,9 @@ export type ArtistData = {
   // Last.fm (stored before its API closed; no longer refreshed)
   lastfmId: string | null;
   lastfmListeners: number | null;
-  lastfmTopTracks: LastfmTrack[];
+  /** Spotify's best-known tracks, else the stored Last.fm list. */
+  topTracks: TopTrack[];
+  topTracksSource: TopTracksSource | null;
   // Resident Advisor
   raArtistId: string | null;
   raFollowers: number | null;
@@ -73,8 +77,10 @@ export type ArtistData = {
 };
 
 type BioSource = "Resident Advisor" | "Last.fm";
+type TopTracksSource = "Spotify" | "Last.fm";
+/** Spotify's tracks have a release year, Last.fm's a play count. */
+export type TopTrack = { name: string; url: string | null; year?: number | null; playcount?: number };
 type SpotifyAlbum = { id: string; name: string; releaseDate: string; image: string | null; url: string | null; type: string };
-type LastfmTrack = { name: string; playcount: number; url: string | null; listeners: number; previewUrl?: string | null };
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -89,7 +95,7 @@ const isSpotifyAlbum = (x: unknown): x is SpotifyAlbum =>
   isRecord(x) && typeof x.id === "string" && typeof x.name === "string";
 const isSimilarArtistRef = (x: unknown): x is SimilarArtistRef =>
   isRecord(x) && typeof x.name === "string";
-const isLastfmTrack = (x: unknown): x is LastfmTrack =>
+const isTopTrack = (x: unknown): x is TopTrack =>
   isRecord(x) && typeof x.name === "string";
 const isRAUpcomingEvent = (x: unknown): x is RAUpcomingEvent =>
   isRecord(x) && typeof x.id === "string" && typeof x.date === "string";
@@ -119,6 +125,14 @@ function bioOf(row: ArtistRow): { bio: string | null; bioSource: BioSource | nul
   return { bio: null, bioSource: null };
 }
 
+/** Spotify's list when there is one, else (not on Spotify, or not fetched yet) Last.fm's stored one. */
+function topTracksOf(row: ArtistRow): { topTracks: TopTrack[]; topTracksSource: TopTracksSource | null } {
+  const spotify = parseJsonArray(row.spotifyTopTracks, isTopTrack);
+  if (spotify.length) return { topTracks: spotify, topTracksSource: "Spotify" };
+  const lastfm = parseJsonArray(row.lastfmTopTracks, isTopTrack);
+  return { topTracks: lastfm, topTracksSource: lastfm.length ? "Last.fm" : null };
+}
+
 /** RA's related artists when RA has some, else the similar artists Last.fm gave before. */
 function similarRefsOf(row: ArtistRow): SimilarArtistRef[] {
   const related = parseJsonArray(row.raRelatedArtists, isSimilarArtistRef);
@@ -143,7 +157,7 @@ async function toArtistData(row: ArtistRow): Promise<ArtistData> {
     genres,
     lastfmId: row.lastfmId ?? null,
     lastfmListeners: row.lastfmListeners ?? null,
-    lastfmTopTracks: parseJsonArray(row.lastfmTopTracks, isLastfmTrack),
+    ...topTracksOf(row),
     raArtistId: row.raArtistId ?? null,
     raFollowers: row.raFollowers ?? null,
     raUpcomingEvents: parseJsonArray(row.raUpcomingEvents, isRAUpcomingEvent),
@@ -160,7 +174,9 @@ export async function getArtistData(id: string): Promise<ArtistData | null> {
   if (!row) return null;
 
   // Albums never fetched: the row was made by a flow that saved none.
-  const needsSpotify = isStaleSpotify(row.spotifyFetchedAt) || row.spotifyAlbums === null;
+  // Top tracks never fetched: added after most artists were matched.
+  const needsSpotify = isStaleSpotify(row.spotifyFetchedAt) || row.spotifyAlbums === null
+    || (row.spotifyId !== null && row.spotifyTopTracks === null);
   // Fetch RA data if we don't have it yet OR if events are stale
   const needsRAData = !row.raArtistId || isStaleRAEvents(row.raEventsFetchedAt);
 
@@ -205,13 +221,11 @@ function spotifyFieldsFrom(row: ArtistRow, update: SpotifyUpdate, now: Date): Pa
     spotifyFollowers: update.followers ?? null,
     // null = the albums request failed: keep the releases already stored.
     ...(update.albums ? { spotifyAlbums: JSON.stringify(update.albums) } : {}),
+    ...(update.topTracks ? { spotifyTopTracks: JSON.stringify(update.topTracks) } : {}),
     spotifyFetchedAt: now,
     // An RA or admin-set photo is never replaced by Spotify's.
     ...(canSpotifyReplacePhoto(row) ? spotifyPhotoFields(update.image) : {}),
   };
-  // The stored link pointed at somebody else and nothing replaces it: drop the
-  // top tracks, which may have come from that other artist.
-  if (update.id === null) fields.lastfmTopTracks = null;
   return fields;
 }
 
@@ -260,6 +274,7 @@ const CLEARED_SPOTIFY = {
   image: null as string | null,
   followers: 0,
   albums: [] as any[],
+  topTracks: [] as SpotifyTopTrack[],
 };
 
 async function refreshSpotify(name: string, existingSpotifyId: string | null) {
@@ -274,15 +289,22 @@ async function refreshSpotify(name: string, existingSpotifyId: string | null) {
       return hadWrongLink ? CLEARED_SPOTIFY : null;
     }
 
-    // Spotify refuses this app an artist's top tracks and related artists, so only releases are read.
+    // Top tracks come from Spotify's track search: its top-tracks endpoint is refused (see artist-tracks.ts).
     // null on failure, so the releases already stored are kept rather than replaced by none.
-    const albums: any[] | null = await spotifyGetArtistAlbums(spArtist.id).catch((err) => {
-      console.error(`[spotify] Failed to fetch albums for "${spArtist.name}":`, err instanceof Error ? err.message : err);
-      return null;
-    });
+    // Each is null on failure, so what is already stored is kept rather than replaced by nothing.
+    const [albums, topTracks] = await Promise.all([
+      spotifyGetArtistAlbums(spArtist.id).catch((err): any[] | null => {
+        console.error(`[spotify] Failed to fetch albums for "${spArtist.name}":`, err instanceof Error ? err.message : err);
+        return null;
+      }),
+      spotifySearchArtistTopTracks(spArtist.id, spArtist.name).catch((err): SpotifyTopTrack[] | null => {
+        console.error(`[spotify] Failed to fetch top tracks for "${spArtist.name}":`, err instanceof Error ? err.message : err);
+        return null;
+      }),
+    ]);
     albums?.sort((a: any, b: any) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
 
-    return { ...spArtist, albums };
+    return { ...spArtist, albums, topTracks };
   } catch (err) {
     console.error(`[artists] Spotify refresh failed for "${name}":`, err instanceof Error ? err.message : err);
     return null;
@@ -301,8 +323,9 @@ export async function getArtistDataSnapshot(id: string): Promise<ArtistData | nu
   return toArtistData(row);
 }
 
-// ── Clear artist cache: wipes all external data so it re-fetches on next load ─
-// Used by the "Report wrong data" button on the artist page.
+// ── Clear artist cache: wipes the external data so it re-fetches on next load ─
+// Used by the "Report wrong data" button on the artist page. The Last.fm bio, similar
+// artists and top tracks are kept: Last.fm's API is closed, so nothing could replace them.
 
 export async function clearArtistCache(artistId: string): Promise<void> {
   // Destructive global cache wipe — restrict to authenticated users and rate-limit.
@@ -313,16 +336,10 @@ export async function clearArtistCache(artistId: string): Promise<void> {
     imageUrl: null,
     spotifyFollowers: null,
     spotifyAlbums: null,
+    spotifyTopTracks: null,
     spotifyFetchedAt: null,
     relatedArtists: null,
     relatedArtistsFetchedAt: null,
-    lastfmId: null,
-    lastfmBio: null,
-    lastfmListeners: null,
-    lastfmPlaycount: null,
-    lastfmSimilar: null,
-    lastfmTopTracks: null,
-    lastfmFetchedAt: null,
     raArtistId: null,
     raUpcomingEvents: null,
     raEventsFetchedAt: null,

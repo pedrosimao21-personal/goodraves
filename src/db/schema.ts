@@ -204,6 +204,8 @@ export const artists = pgTable("artists", {
   imageMirrorFailedAt: timestamp("image_mirror_failed_at", { withTimezone: true }),
   spotifyFollowers: integer("spotify_followers"),
   spotifyAlbums: text("spotify_albums"),    // JSON SpotifyAlbum[]
+  // The artist's best-known tracks from Spotify's track search; NULL = not fetched yet.
+  spotifyTopTracks: text("spotify_top_tracks"), // JSON { name, url, year }[]
   spotifyFetchedAt: timestamp("spotify_fetched_at", { withTimezone: true }),
   // Last time the stored Spotify match was checked against the artist's name.
   spotifyVerifiedAt: timestamp("spotify_verified_at", { withTimezone: true }),
@@ -211,7 +213,7 @@ export const artists = pgTable("artists", {
   relatedArtists: text("related_artists"),  // JSON { id, name, image, followers }[]
   relatedArtistsFetchedAt: timestamp("related_artists_fetched_at", { withTimezone: true }),
   // Last.fm cache. No longer refreshed (Last.fm's API needs Pro since Dec 2026); kept as the
-  // fallback for artists without the RA equivalents below.
+  // fallback for artists without the RA or Spotify equivalents.
   lastfmId: text("lastfm_id"),             // mbid
   lastfmBio: text("lastfm_bio"),
   lastfmListeners: integer("lastfm_listeners"),

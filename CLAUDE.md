@@ -34,6 +34,7 @@ npx tsx --env-file=.env scripts/dedupe-b2b-sets.ts [--dry-run]  # Remove duplica
 npx tsx --env-file=.env.local scripts/backfill-festival-countries.ts [--dry-run]   # Backfill country_code/country_name on pre-existing rows
 npx tsx --env-file=.env --env-file=.env.local scripts/refresh-spotify-matches.ts [--dry-run] [--limit <n>] # Re-verify stored Spotify artist matches (stamps spotify_verified_at; daily cron step too)
 npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts [--dry-run] [--limit <n>] # Give artists a Resident Advisor profile photo, RA first then Spotify (daily cron step too)
+npx tsx --env-file=.env.local scripts/backfill-ra-artist-profiles.ts [--dry-run] [--limit <n>] # Fill in the RA bio, followers and related artists of artists with a known RA id (repeat to retry failures)
 npx tsx --env-file=.env.local scripts/mirror-artist-photos.ts [--limit <n>] [--name <text>] [--minutes <n>] # Make our own R2 copy (512 + 128 px WebP) of artist photos that have none (daily cron step too)
 npx tsx --env-file=.env.local scripts/mirror-festival-flyers.ts [--limit <n>] [--minutes <n>] # Same for festival flyers (800 + 400 px wide WebP), upcoming first (daily cron step too)
 npx tsx --env-file=.env.local scripts/backfill-festival-schedules.ts [--dry-run] [--limit <n>] # Re-read RA festivals' days + clock times (overnight parties become one day; rescheduled dates fixed)
@@ -103,9 +104,11 @@ e.g. `spotifyAlbums`, `raRelatedArtists`, `raUpcomingEvents`) alongside `*Fetche
 timestamps. Refetch only when stale (Spotify ~60 days, RA 1 day). Don't hit the
 external APIs on every render. RA's profile gives the bio, followers and related artists
 (`src/services/ra/artist-details.ts`). Last.fm is gone (its API needs a paid Pro subscription
-since Dec 2026) and Spotify refuses this app followers, genres, related artists and top tracks;
-the `lastfm_*` columns, stored top tracks and `artist_genres` are what they gave before, kept as
-a fallback and never refreshed.
+since Dec 2026) and Spotify refuses this app followers, genres, related artists and its top-tracks
+endpoint; top tracks come from Spotify's track search instead (`spotify_top_tracks`, see
+`src/services/spotify/artist-tracks.ts`). The `lastfm_*` columns and `artist_genres` are what
+Last.fm gave before: bio, similar artists and top tracks show only when RA or Spotify has none.
+`ArtistData` is cached inside the pages and outlives deploys: bump `ARTIST_PAGE_CACHE_VERSION` when its shape changes.
 
 **Client state: `UserDataContext`** (`src/context/`) holds the user's festivals/ratings,
 does optimistic updates, then calls server actions. It loads in the browser (`getFullUserData`).

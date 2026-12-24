@@ -9,6 +9,7 @@ import { clearMirroredPhoto, mirrorArtistPhoto } from "./artist-photo-mirror-cor
 /** The rest of the artist data derived from a Spotify link, dropped when an admin points the artist at a different one. */
 const DERIVED_FROM_SPOTIFY_LINK = {
   spotifyAlbums: null,
+  spotifyTopTracks: null,
   relatedArtists: null,
   relatedArtistsFetchedAt: null,
   lastfmTopTracks: null,

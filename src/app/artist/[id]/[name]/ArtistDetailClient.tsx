@@ -49,7 +49,7 @@ export default function ArtistDetail({ initialArtist = null, initialFollowContex
   // Ratings and seen sets are keyed by the DB id; the URL id can still be unresolved.
   const resolvedId = artist?.id ?? artistId
   const history = loading ? [] : getArtistHistory(resolvedId)
-  const hasTracks = (artist?.lastfmTopTracks?.length ?? 0) > 0
+  const hasTracks = (artist?.topTracks?.length ?? 0) > 0
   const hasAlbums = (artist?.spotifyAlbums?.length ?? 0) > 0
 
   return (
@@ -90,7 +90,7 @@ export default function ArtistDetail({ initialArtist = null, initialFollowContex
               <ArtistYourSets sets={history} />
               {(hasTracks || hasAlbums) && (
                 <div className={bodyStyles.mediaGrid}>
-                  {hasTracks && <TopTracks tracks={artist!.lastfmTopTracks} artistName={displayName} />}
+                  {hasTracks && <TopTracks tracks={artist!.topTracks} source={artist!.topTracksSource} artistName={displayName} />}
                   {hasAlbums && <Releases albums={artist!.spotifyAlbums} />}
                 </div>
               )}

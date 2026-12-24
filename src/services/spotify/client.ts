@@ -49,7 +49,7 @@ const ARTIST_FETCH_CONCURRENCY = 8;
 const FOLLOWER_DOMINANCE_RATIO = 3;
 const SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token";
 const SPOTIFY_API_BASE = "https://api.spotify.com/v1";
-const SPOTIFY_MARKET = "NL";
+export const SPOTIFY_MARKET = "NL";
 
 const tokenCache = (() => {
   let token: string | null = null;
@@ -99,7 +99,7 @@ async function getAccessToken() {
   return data.access_token;
 }
 
-async function apiFetch(path: string, params: Record<string, any> = {}) {
+export async function apiFetch(path: string, params: Record<string, any> = {}) {
   if (!CLIENT_ID || !CLIENT_SECRET) throw new Error("NO_SPOTIFY_KEYS");
 
   const token = await getAccessToken();

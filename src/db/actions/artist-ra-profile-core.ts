@@ -1,5 +1,7 @@
 import { foldArtistName } from "@/lib/lineup-name";
-import type { RArtistData } from "@/services/ra/client";
+import type { RAArtistDetails } from "@/services/ra/artist-details";
+
+type RALookup = RAArtistDetails & { raArtistId: string | null; name: string | null };
 
 /**
  * The bio, follower count and related artists of an RA lookup, as `artists` columns.
@@ -7,7 +9,7 @@ import type { RArtistData } from "@/services/ra/client";
  * name, which can land on somebody else, so RA's spelling of the name must fold to ours
  * (the same check the RA photo gets in artist-image-guard.ts).
  */
-export function raProfileFieldsFromLookup(row: { name: string }, ra: RArtistData | null) {
+export function raProfileFieldsFromLookup(row: { name: string }, ra: RALookup | null) {
   if (!ra?.raArtistId || !ra.name || foldArtistName(ra.name) !== foldArtistName(row.name)) return {};
   return {
     raBio: ra.bio,

@@ -87,6 +87,7 @@ function canReplacePhoto(row: Pick<LinkRow, "imageSource" | "imageLocked">): boo
 /** Everything derived from the old (wrong) link is dropped, so the next view re-derives it from the right artist. */
 const DERIVED_FROM_OLD_LINK = {
   spotifyAlbums: null,
+  spotifyTopTracks: null,
   relatedArtists: null,
   relatedArtistsFetchedAt: null,
   lastfmTopTracks: null,

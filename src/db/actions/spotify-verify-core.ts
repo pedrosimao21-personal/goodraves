@@ -1,9 +1,9 @@
 import { db } from "@/db";
 import { eq, sql } from "drizzle-orm";
 import { artists } from "@/db/schema";
-import { foldArtistName } from "@/lib/lineup-name";
 import { toIsoDate } from "@/lib/dates";
 import { sleep } from "@/lib/retry";
+import { isNameWithCountry, isSpotifyNameOf, type ArtistCountry } from "@/services/spotify/artist-match";
 import { spotifyGetArtist, spotifySearchArtist } from "@/services/spotify/client";
 import { SPOTIFY_VERIFY_REQUEST_DELAY_MS, SPOTIFY_VERIFY_MAX_CONSECUTIVE_FAILURES } from "@/lib/constants";
 
@@ -24,7 +24,15 @@ import { SPOTIFY_VERIFY_REQUEST_DELAY_MS, SPOTIFY_VERIFY_MAX_CONSECUTIVE_FAILURE
 
 const FATAL_ERRORS = new Set(["NO_SPOTIFY_KEYS", "SPOTIFY_RATE_LIMITED"]);
 
-type LinkRow = { id: string; name: string; spotifyId: string; imageSource: string | null; imageLocked: boolean };
+type LinkRow = {
+  id: string;
+  name: string;
+  spotifyId: string;
+  imageSource: string | null;
+  imageLocked: boolean;
+  countryCode: string | null;
+  countryName: string | null;
+};
 
 export type SpotifyVerifySummary = {
   checked: number;
@@ -65,18 +73,23 @@ function isDeadId(result: unknown): boolean {
 /**
  * The Spotify artist to use for `name`: the stored link while it still points at
  * an artist with our name, otherwise a fresh exact-name search. `hadWrongLink`
- * is true when a stored link pointed at somebody else (or at nothing).
+ * is true when a stored link pointed at somebody else (or at nothing), which includes a
+ * plain "Charlie Sparks" when Spotify also has a "Charlie Sparks (UK)" from our artist's country.
  */
-export async function resolveSpotifyArtist(name: string, existingId: string | null) {
-  if (!existingId) return { artist: await spotifySearchArtist(name), hadWrongLink: false };
+export async function resolveSpotifyArtist(name: string, existingId: string | null, country: ArtistCountry | null) {
+  if (!existingId) return { artist: await spotifySearchArtist(name, country), hadWrongLink: false };
   // Only a dead id counts as "no artist"; any other failure (network, quota) is
   // rethrown so a bad moment never reads as a wrong link.
   const current = await spotifyGetArtist(existingId).catch((error) => {
     if (isNotFoundError(error)) return null;
     throw error;
   });
-  if (current && foldArtistName(current.name) === foldArtistName(name)) return { artist: current, hadWrongLink: false };
-  return { artist: await spotifySearchArtist(name), hadWrongLink: true };
+  if (current && isNameWithCountry(current.name, name, country)) return { artist: current, hadWrongLink: false };
+  const found = await spotifySearchArtist(name, country);
+  if (!current || !isSpotifyNameOf(current.name, name, country)) return { artist: found, hadWrongLink: true };
+  // A plain name match is kept unless the search found the one that carries the artist's country.
+  const isNamesake = found !== null && found.id !== current.id && isNameWithCountry(found.name, name, country);
+  return isNamesake ? { artist: found, hadWrongLink: true } : { artist: current, hadWrongLink: false };
 }
 
 /** Whether a Spotify lookup may replace this artist's photo (an RA or admin photo is never replaced). */
@@ -111,7 +124,8 @@ async function saveCorrection(row: LinkRow, rematch: { id: string; image: string
 async function selectLinksToVerify(limit: number): Promise<LinkRow[]> {
   const today = toIsoDate(new Date());
   const result = await db.execute(sql`
-    SELECT a.id, a.name, a.spotify_id AS "spotifyId", a.image_source AS "imageSource", a.image_locked AS "imageLocked"
+    SELECT a.id, a.name, a.spotify_id AS "spotifyId", a.image_source AS "imageSource", a.image_locked AS "imageLocked",
+           a.country_code AS "countryCode", a.country_name AS "countryName"
     FROM artists a
     WHERE a.spotify_id IS NOT NULL AND a.spotify_verified_at IS NULL
     ORDER BY
@@ -153,13 +167,14 @@ export async function verifySpotifyLinks(opts: {
     summary.checked += 1;
 
     const linked = current instanceof Failed ? null : current;
-    if (linked && foldArtistName(linked.name) === foldArtistName(row.name)) {
+    const country = { code: row.countryCode, name: row.countryName };
+    if (linked && isSpotifyNameOf(linked.name, row.name, country)) {
       summary.alreadyCorrect += 1;
       if (!opts.isDryRun) await db.update(artists).set({ spotifyVerifiedAt: new Date() }).where(eq(artists.id, row.id));
       continue;
     }
 
-    const search = await attempt(() => spotifySearchArtist(row.name));
+    const search = await attempt(() => spotifySearchArtist(row.name, country));
     if (isFatal(search)) { summary.abortedBecause = (search.error as Error).message; break; }
     await sleep(SPOTIFY_VERIFY_REQUEST_DELAY_MS);
     if (search instanceof Failed) {

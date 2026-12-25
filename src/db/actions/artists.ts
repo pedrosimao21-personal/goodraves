@@ -14,6 +14,7 @@ import { requireAuth, enforceRateLimit } from "./festival-helpers";
 import { canSpotifyReplacePhoto, raPhotoFieldsFromLookup, spotifyPhotoFields } from "./artist-image-guard";
 import { raProfileFieldsFromLookup } from "./artist-ra-profile-core";
 import { resolveSimilarArtists, type SimilarArtist, type SimilarArtistRef } from "./artist-similar-core";
+import type { ArtistCountry } from "@/services/spotify/artist-match";
 import { resolveSpotifyArtist } from "./spotify-verify-core";
 import {
   MAX_ARTIST_NAME_LENGTH,
@@ -183,14 +184,17 @@ export async function getArtistData(id: string): Promise<ArtistData | null> {
   if (!needsSpotify && !needsRAData) return toArtistData(row);
 
   const now = new Date();
+  // One RA request gives the id, country, events, photo, bio, followers and related artists.
+  // A failed request leaves the stored RA data as it is (null = nothing to write).
+  const raRequest = needsRAData ? fetchRArtistByName(row.name).catch((err) => {
+    console.error(`[artists] RA refresh failed for "${row.name}":`, err instanceof Error ? err.message : err);
+    return null;
+  }) : Promise.resolve(null);
+  // Spotify matching uses the country, so it only waits for RA when we don't have one yet.
+  const country = row.countryCode ? { code: row.countryCode, name: row.countryName } : countryOf(needsSpotify ? await raRequest : null);
   const [spotifyUpdate, raDataUpdate] = await Promise.all([
-    needsSpotify ? refreshSpotify(row.name, row.spotifyId) : Promise.resolve(null),
-    // One RA request gives the id, country, events, photo, bio, followers and related artists.
-    // A failed request leaves the stored RA data as it is (null = nothing to write).
-    needsRAData ? fetchRArtistByName(row.name).catch((err) => {
-      console.error(`[artists] RA refresh failed for "${row.name}":`, err instanceof Error ? err.message : err);
-      return null;
-    }) : Promise.resolve(null),
+    needsSpotify ? refreshSpotify(row.name, row.spotifyId, country) : Promise.resolve(null),
+    raRequest,
   ]);
 
   const updateFields: Partial<typeof artists.$inferInsert> = {
@@ -213,15 +217,19 @@ export async function getArtistData(id: string): Promise<ArtistData | null> {
   return toArtistData({ ...row, ...updateFields } as ArtistRow);
 }
 
+function countryOf(ra: RArtistData | null): ArtistCountry | null {
+  return ra?.countryCode ? { code: ra.countryCode, name: ra.countryName } : null;
+}
+
 type SpotifyUpdate = NonNullable<Awaited<ReturnType<typeof refreshSpotify>>>;
 
 function spotifyFieldsFrom(row: ArtistRow, update: SpotifyUpdate, now: Date): Partial<typeof artists.$inferInsert> {
   const fields: Partial<typeof artists.$inferInsert> = {
     spotifyId: update.id ?? null,
     spotifyFollowers: update.followers ?? null,
-    // null = the albums request failed: keep the releases already stored.
-    ...(update.albums ? { spotifyAlbums: JSON.stringify(update.albums) } : {}),
-    ...(update.topTracks ? { spotifyTopTracks: JSON.stringify(update.topTracks) } : {}),
+    // null = the request failed: keep what is stored, unless that is the wrong artist's.
+    ...(update.albums || update.hadWrongLink ? { spotifyAlbums: update.albums && JSON.stringify(update.albums) } : {}),
+    ...(update.topTracks || update.hadWrongLink ? { spotifyTopTracks: update.topTracks && JSON.stringify(update.topTracks) } : {}),
     spotifyFetchedAt: now,
     // An RA or admin-set photo is never replaced by Spotify's.
     ...(canSpotifyReplacePhoto(row) ? spotifyPhotoFields(update.image) : {}),
@@ -275,13 +283,14 @@ const CLEARED_SPOTIFY = {
   followers: 0,
   albums: [] as any[],
   topTracks: [] as SpotifyTopTrack[],
+  hadWrongLink: true,
 };
 
-async function refreshSpotify(name: string, existingSpotifyId: string | null) {
+async function refreshSpotify(name: string, existingSpotifyId: string | null, country: ArtistCountry | null) {
   try {
     // The stored link is only kept while it still points at an artist with our
     // name (Franck was linked to Frank Ocean); otherwise re-matched by exact name.
-    const { artist: spArtist, hadWrongLink } = await resolveSpotifyArtist(name, existingSpotifyId);
+    const { artist: spArtist, hadWrongLink } = await resolveSpotifyArtist(name, existingSpotifyId, country);
 
     if (!spArtist) {
       console.warn(`[artists] No Spotify artist found for "${name}"`);
@@ -290,7 +299,6 @@ async function refreshSpotify(name: string, existingSpotifyId: string | null) {
     }
 
     // Top tracks come from Spotify's track search: its top-tracks endpoint is refused (see artist-tracks.ts).
-    // null on failure, so the releases already stored are kept rather than replaced by none.
     // Each is null on failure, so what is already stored is kept rather than replaced by nothing.
     const [albums, topTracks] = await Promise.all([
       spotifyGetArtistAlbums(spArtist.id).catch((err): any[] | null => {
@@ -304,7 +312,7 @@ async function refreshSpotify(name: string, existingSpotifyId: string | null) {
     ]);
     albums?.sort((a: any, b: any) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
 
-    return { ...spArtist, albums, topTracks };
+    return { ...spArtist, albums, topTracks, hadWrongLink };
   } catch (err) {
     console.error(`[artists] Spotify refresh failed for "${name}":`, err instanceof Error ? err.message : err);
     return null;

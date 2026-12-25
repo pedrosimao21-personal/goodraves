@@ -106,7 +106,8 @@ external APIs on every render. RA's profile gives the bio, followers and related
 (`src/services/ra/artist-details.ts`). Last.fm is gone (its API needs a paid Pro subscription
 since Dec 2026) and Spotify refuses this app followers, genres, related artists and its top-tracks
 endpoint; top tracks come from Spotify's track search instead (`spotify_top_tracks`, see
-`src/services/spotify/artist-tracks.ts`). The `lastfm_*` columns and `artist_genres` are what
+`src/services/spotify/artist-tracks.ts`). Spotify matching needs the exact name, and prefers "Name (UK)"
+when the suffix is the artist's RA country (`artist-match.ts`): the plain name is then somebody else. The `lastfm_*` columns and `artist_genres` are what
 Last.fm gave before: bio, similar artists and top tracks show only when RA or Spotify has none.
 `ArtistData` is cached inside the pages and outlives deploys: bump `ARTIST_PAGE_CACHE_VERSION` when its shape changes.
 

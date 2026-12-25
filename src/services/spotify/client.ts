@@ -7,6 +7,7 @@
  */
 
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { isNameWithCountry, type ArtistCountry } from "./artist-match";
 
 const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
 const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
@@ -172,9 +173,9 @@ function normalizeArtist(a: any) {
  * returns `genres` on results, so that check silently always fell through to
  * "just take the top result" for every single call. Returning null on no
  * exact match (rather than a guess) is deliberate: no image beats the wrong
- * artist's image.
+ * artist's image. With `country` (from RA), "Name (UK)" wins over a plain "Name".
  */
-export async function spotifySearchArtist(name: string) {
+export async function spotifySearchArtist(name: string, country: ArtistCountry | null = null) {
   const data = await apiFetch("/search", {
     q: name,
     type: "artist",
@@ -183,6 +184,9 @@ export async function spotifySearchArtist(name: string) {
 
   const candidates: any[] = data.artists?.items ?? [];
   if (!candidates.length) return null;
+
+  const withCountry = candidates.find((a) => isNameWithCountry(a.name ?? "", name, country));
+  if (withCountry) return normalizeArtist(withCountry);
 
   const target = normalizeForMatch(name);
   const exactMatches = candidates.filter(a => normalizeForMatch(a.name ?? "") === target);

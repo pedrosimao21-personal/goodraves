@@ -6,6 +6,7 @@ import {
   integer,
   real,
   boolean,
+  date,
   primaryKey,
   uniqueIndex,
   index,
@@ -344,6 +345,19 @@ export const cronRuns = pgTable(
   (t) => [
     index("cron_runs_job_started_at_idx").on(t.job, sql`${t.startedAt} DESC`),
   ]
+);
+
+// ── Sticker Scans (QR codes on the printed stickers) ───
+// One row per sticker per UTC day, counted by the sticker links (src/lib/stickers.ts)
+// and shown on /admin. Holds nothing about who scanned.
+export const stickerScans = pgTable(
+  "sticker_scans",
+  {
+    sticker: text("sticker").notNull(), // StickerId
+    scanDate: date("scan_date").notNull(), // YYYY-MM-DD
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.sticker, t.scanDate] })]
 );
 
 // ── User Festival Artist Ratings (per-festival performance) ─

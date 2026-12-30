@@ -185,7 +185,9 @@ importer checks `resolveMergedFestivalId` first so a merged-away id is never re-
 name so they survive re-imports; every lineup write goes through `canonicalizeLineupIds` in
 `lineup-canonical.ts`, which applies them and collapses same-name spellings within one festival),
 `cron_runs` (one row per cron run, written by `recordCronRun` in `cron-runs-core.ts`, which wraps
-both cron routes; read by the `/admin` dashboard; pruned after 90 days).
+both cron routes; read by the `/admin` dashboard; pruned after 90 days),
+`sticker_scans` (QR scans of the printed stickers, one count per sticker per UTC day, shown on `/admin`; the sticker paths
+`/rate` and `/rave` in `src/lib/stickers.ts` are printed, so never rename or remove them).
 
 ## Conventions
 

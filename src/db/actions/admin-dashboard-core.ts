@@ -3,6 +3,7 @@ import { desc, eq, gte, sql } from "drizzle-orm";
 import { festivalDuplicateCandidates, festivalMerges, festivals } from "@/db/schema";
 import { ADMIN_CRON_HISTORY_LIMIT, ADMIN_RECENT_DAYS } from "@/lib/constants";
 import { CRON_JOBS, listRecentCronRuns, type CronRunRecord } from "./cron-runs-core";
+import { getStickerScanSummary, type StickerScanSummary } from "./sticker-scans-core";
 
 /**
  * Deliberately no "use server" — reads behind the admin-checked /admin page,
@@ -21,6 +22,7 @@ export type AdminDashboardData = {
   sources: SourceCount[];
   mergedRecently: number;
   recentDays: number;
+  stickerScans: StickerScanSummary;
   /** When this data was read; the page measures run ages against it. */
   now: Date;
 };
@@ -65,11 +67,12 @@ async function loadJobHistories(): Promise<CronJobHistory[]> {
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const now = new Date();
   const since = new Date(now.getTime() - ADMIN_RECENT_DAYS * MS_PER_DAY);
-  const [pendingDuplicates, jobs, sources, mergedRecently] = await Promise.all([
+  const [pendingDuplicates, jobs, sources, mergedRecently, stickerScans] = await Promise.all([
     countPendingDuplicates(),
     loadJobHistories(),
     countFestivalsBySource(since),
     countMergesSince(since),
+    getStickerScanSummary(now),
   ]);
-  return { pendingDuplicates, jobs, sources, mergedRecently, recentDays: ADMIN_RECENT_DAYS, now };
+  return { pendingDuplicates, jobs, sources, mergedRecently, recentDays: ADMIN_RECENT_DAYS, stickerScans, now };
 }

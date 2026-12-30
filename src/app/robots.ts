@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/site'
+import { STICKERS } from '@/lib/stickers'
 
-const PRIVATE_PATHS = ['/api/', '/admin', '/dashboard', '/friends', '/following', '/profile']
+const PRIVATE_PATHS = ['/api/', '/admin', '/dashboard', '/friends', '/following', '/profile', ...STICKERS.map(sticker => sticker.path)]
 
 /**
  * Crawlers that fetch thousands of pages without sending visitors: SEO tools and
@@ -38,7 +39,7 @@ const BLOCKED_CRAWLERS = [
   'AI2Bot',
 ]
 
-/** Public pages are crawlable; personal and admin routes are not. */
+/** Public pages are crawlable; personal and admin routes, and the stickers' QR links, are not. */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [

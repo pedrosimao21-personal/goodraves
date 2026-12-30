@@ -4,6 +4,7 @@ import { getAdminDashboardData } from '@/db/actions/admin-dashboard-core'
 import AttentionCards from './_components/AttentionCards'
 import CronJobSection from './_components/CronJobSection'
 import FestivalStats from './_components/FestivalStats'
+import StickerScans from './_components/StickerScans'
 import { readLatestLinkReviewCount } from './_components/cron-metrics'
 import { countFailedRuns } from './_components/cron-display'
 import styles from './_components/Admin.module.css'
@@ -14,8 +15,8 @@ const FAILED_RUNS_DAYS = 7
 
 /**
  * Admin overview: work waiting on an admin, the health and history of the
- * Vercel Cron jobs (recorded in cron_runs by recordCronRun), and festival
- * counts. Non-admins get a plain 404, like /admin/duplicates. Board: Admin.
+ * Vercel Cron jobs (recorded in cron_runs by recordCronRun), sticker scans and
+ * festival counts. Non-admins get a plain 404, like /admin/duplicates. Board: Admin.
  */
 export default async function AdminPage() {
   const userId = await getOptionalUserId()
@@ -46,6 +47,7 @@ export default async function AdminPage() {
           {data.jobs.map(job => <CronJobSection key={job.id} job={job} now={data.now} />)}
         </section>
 
+        <StickerScans scans={data.stickerScans} recentDays={data.recentDays} />
         <FestivalStats sources={data.sources} mergedRecently={data.mergedRecently} recentDays={data.recentDays} />
       </div>
     </div>

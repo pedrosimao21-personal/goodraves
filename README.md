@@ -41,8 +41,8 @@ Festival and artist data is ingested through the import server actions in
 UI and two daily crons (`vercel.json`): the Partyflock agenda import, and a maintenance run that
 merges duplicate festivals, re-syncs upcoming timetables and links missing ones to Partyflock
 (uncertain duplicates wait for an admin on `/admin/duplicates`). Each cron run is recorded in
-`cron_runs`; the admin dashboard at `/admin` shows run history, open review work and festival
-counts. For a manual backfill or ad-hoc run:
+`cron_runs`; the admin dashboard at `/admin` shows run history, open review work, sticker scans
+and festival counts. For a manual backfill or ad-hoc run:
 
 ```bash
 npx tsx --env-file=.env scripts/import-pf-agenda.ts     # Partyflock agenda backfill
@@ -111,6 +111,7 @@ npm run db:migrate:down  # Roll back the most recent migration
 | `festival_lineup_exclusions` | Admin edits to one festival's lineup that must survive re-imports: an artist removed (`replaced_by_name` null) or merged into another. Keyed by the accent- and punctuation-folded name (`src/lib/lineup-name.ts`); applied to every lineup write by `canonicalizeLineupIds` (`src/db/actions/lineup-canonical.ts`), which also keeps spellings like "Adrián"/"Adrian Mills" from both landing in one lineup |
 | `festival_duplicate_candidates` | Review queue for the daily dedupe: festival pairs that might be the same event but weren't certain enough to auto-merge. Resolved by an admin on `/admin/duplicates` — merged (row cascades away with the loser) or dismissed (kept, so the pair is never suggested again) |
 | `cron_runs` | One row per Vercel Cron run (`job`, `status`, start/finish times, the route's JSON `summary`, thrown `error`), written by `recordCronRun` in `src/db/actions/cron-runs-core.ts` and shown on `/admin`. Inserted as `running` before the job starts, so a run killed at `maxDuration` stays visible with no `finished_at`. Rows older than 90 days are pruned by each run |
+| `sticker_scans` | Scans of the printed stickers' QR codes: one count per sticker per UTC day, nothing about who scanned. Each sticker opens its own path (`/rate`, `/rave`; `src/lib/stickers.ts`), which counts the scan and redirects to the home page. Shown on `/admin` |
 | `user_festivals` | A user's attendance/interest, with optional `rating` and `notes` |
 | `user_festival_artist_ratings` | Per-festival, per-artist performance ratings, in half points (0.5-5, `real`; `src/lib/rating.ts`) |
 | `user_artist_global` | A user's overall rating (half points, like the above) and notes for an artist |

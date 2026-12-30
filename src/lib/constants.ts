@@ -206,3 +206,5 @@ export const CRON_OVERDUE_HOURS = 26;
 export const CRON_RUN_STUCK_MINUTES = 10;
 /** Window for the /admin "recent activity" counts. */
 export const ADMIN_RECENT_DAYS = 7;
+/** Days of sticker scans listed one by one on /admin. */
+export const ADMIN_STICKER_SCAN_DAYS = 30;

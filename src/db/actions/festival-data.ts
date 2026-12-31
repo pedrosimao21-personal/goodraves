@@ -1,6 +1,6 @@
 "use server";
 
-import { festivalFlyerOf, festivalFlyerUrl } from "@/db/festival-flyer-sql";
+import { festivalFlyerOf } from "@/db/festival-flyer-sql";
 import { artistPhotoUrl } from "@/db/artist-image-sql";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
@@ -10,6 +10,7 @@ import {
   artists,
 } from "@/db/schema";
 import { festivalDisplayName } from "@/db/festival-display-name-sql";
+import { parseFestivalSourceRef, parsePfSeriesSlug, type FestivalSourceRef } from "@/lib/festival-source-ref";
 import { requireAuth } from "./festival-helpers";
 // Core (unrated) versions, not the "use server" actions in festival-import-{ra,ff,pf}.ts:
 // getFestival can run in the same server-rendered request as festival-timetable.ts's
@@ -91,22 +92,6 @@ function formatFestivalWithLineup(
     })),
     genres,
   };
-}
-
-type FestivalSourceRef = { provider: "ff" | "ra" | "pf"; sourceId: string };
-
-/** Parse the origin provider and its own event id out of a festival ID. */
-function parseFestivalSourceRef(id: string): FestivalSourceRef | null {
-  const ffMatch = id.match(/^ff-([a-z0-9-]+)$/);
-  if (ffMatch) return { provider: "ff", sourceId: ffMatch[1] };
-
-  const raMatch = id.match(/^ra-(\d+)$/);
-  if (raMatch) return { provider: "ra", sourceId: raMatch[1] };
-
-  const pfMatch = id.match(/^pf-(\d+)$/);
-  if (pfMatch) return { provider: "pf", sourceId: pfMatch[1] };
-
-  return null;
 }
 
 /** Re-import a full event (lineup, image, coordinates) from its origin source. */
@@ -226,27 +211,6 @@ export async function getFestival(id: string) {
   return formatFestivalWithLineup(festival, currentLineup, currentGenres, currentDisplayName);
 }
 
-/**
- * Lightweight festival read for page metadata (<title>, OpenGraph).
- * Plain DB lookup only — no lineup fetch, auto-import, or image backfill —
- * so it stays cheap and side-effect-free when Next generates metadata.
- * Returns null if the festival isn't already in the DB.
- */
-export async function getFestivalMeta(id: string) {
-  const [festival] = await db
-    .select({
-      name: festivalDisplayName,
-      venue: festivals.venue,
-      date: festivals.date,
-      imageUrl: festivalFlyerUrl,
-    })
-    .from(festivals)
-    .where(eq(festivals.id, id))
-    .limit(1);
-
-  return festival ?? null;
-}
-
 /** Auto-import from RA, FestivalFans or Partyflock if the ID matches their patterns */
 async function tryAutoImport(id: string) {
   const sourceRef = parseFestivalSourceRef(id);
@@ -256,9 +220,9 @@ async function tryAutoImport(id: string) {
 
   // Partyflock permanent series URLs (/event/slug) can't be fetched directly;
   // resolve the slug to the underlying numeric party ID first.
-  const pfEventMatch = id.match(/^pf-event-([a-z0-9-]+)$/);
-  if (pfEventMatch) {
-    const partyId = await resolvePFEventSlug(pfEventMatch[1]);
+  const pfSeriesSlug = parsePfSeriesSlug(id);
+  if (pfSeriesSlug) {
+    const partyId = await resolvePFEventSlug(pfSeriesSlug);
     if (!partyId) return null;
     return await importAndReturn(`pf-${partyId}`, () => fetchPFEvent(partyId));
   }

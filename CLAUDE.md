@@ -122,6 +122,12 @@ Everything a page shows that is the same for every visitor is read on the server
 cached page (artist: `getArtistPageData`; festival: timetable, playlist, B2B sets), so a logged-out
 visit doesn't fetch it again from the browser; an artist's external data is refreshed only once
 its `refreshDueAt` passes. `robots.ts` blocks SEO and AI-training crawlers, not search engines.
+**Search engines:** titles, canonical addresses and schema.org data are built in `src/lib/festival-seo.ts`
+and `artist-seo.ts`; the sitemap and the home page's links (`ComingUp.tsx`) read `public-pages-core.ts`.
+Build page addresses with `src/lib/public-paths.ts`, so links match the canonical address. A festival id
+without a source prefix gets a 404 from `next.config.ts`; an unknown importable one stays 200 with `noindex`,
+because a cached 404 would hide a festival whose source was briefly down. A new source needs its prefix in both
+`next.config.ts` and `festival-source-ref.ts`.
 State-shaping helpers (`transformDbData`, `buildUpsertPayload`) live in `user-data-state.ts`; read selectors in `use-user-data-readers.ts`.
 
 **Auth:** NextAuth v5 (beta) Credentials provider in `auth.ts` (bcrypt password hashes,

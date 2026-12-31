@@ -32,6 +32,16 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'static.partyflock.nl' },   // Partyflock static
     ],
   },
+  async rewrites() {
+    return {
+      // A festival id always starts with its source (or custom-). Anything else can't exist, so it goes to an
+      // address without a page, which answers with a real 404: the festival page itself is already
+      // streaming, with status 200, by the time it knows.
+      beforeFiles: [{ source: '/festival/:id((?!ra-|pf-|ff-|custom-)[^/]+)', destination: '/unknown-festival' }],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {

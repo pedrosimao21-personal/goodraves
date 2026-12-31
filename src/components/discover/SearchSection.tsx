@@ -111,7 +111,8 @@ export default function SearchSection() {
     <>
       <SearchForm value={inputValue} onChange={setInputValue} onSubmit={handleSubmit} isLoading={loading} />
 
-      <section className={styles.results}>
+      {/* data-searching hides the coming-up links below (ComingUp.module.css). */}
+      <section className={styles.results} data-searching={searched || loading || activeQuery ? '' : undefined}>
         {searched && events.length > 0 && (
           <SearchFilters
             filterOptions={filterOptions}

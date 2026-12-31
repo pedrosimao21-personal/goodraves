@@ -6,6 +6,7 @@ import { CONTACT_EMAIL, TEAM } from '@/lib/site'
 export const metadata: Metadata = {
   title: 'Privacy · Goodraves',
   description: 'What Goodraves stores about you, why, who else sees it, and how to get it deleted.',
+  alternates: { canonical: '/privacy' },
 }
 
 const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>

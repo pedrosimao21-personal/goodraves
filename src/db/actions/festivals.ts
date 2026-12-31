@@ -3,7 +3,7 @@
  *
  * This file re-exports the public API from focused submodules:
  *   - festival-search:     DB / RA / FestivalFans search
- *   - festival-data:       getFestival, getFestivalMeta, getFullUserData
+ *   - festival-data:       getFestival, getFullUserData
  *   - festival-attendance: attendance, ratings, notes, artist toggles
  *   - festival-import:     upsert, batch import, RA/FF fetch & reimport
  *
@@ -17,7 +17,7 @@ export { searchFestivalsDB, searchRAEvents, searchFFEvents, searchPFEvents, reso
 export { getFestivalCardImage } from "./festival-card-image";
 
 // Data reads
-export { getFestival, getFestivalMeta, getFullUserData } from "./festival-data";
+export { getFestival, getFullUserData } from "./festival-data";
 export { getTimetable } from "./festival-timetable";
 export type { TimetableStage, TimetableSlotRow, TimetableData } from "./festival-timetable";
 

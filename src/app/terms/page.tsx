@@ -6,6 +6,7 @@ import { CONTACT_EMAIL } from '@/lib/site'
 export const metadata: Metadata = {
   title: 'Terms · Goodraves',
   description: 'The rules for using Goodraves.',
+  alternates: { canonical: '/terms' },
 }
 
 const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>

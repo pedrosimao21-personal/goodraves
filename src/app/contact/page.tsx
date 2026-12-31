@@ -7,6 +7,7 @@ import styles from './Contact.module.css'
 export const metadata: Metadata = {
   title: 'Contact · Goodraves',
   description: 'Questions, bugs or a festival that’s missing? Email the two people behind Goodraves.',
+  alternates: { canonical: '/contact' },
 }
 
 /** Who runs Goodraves and how to reach them. Shares the legal pages' reading layout. */

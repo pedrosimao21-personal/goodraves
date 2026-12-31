@@ -1,0 +1,81 @@
+/* Links under the search on Discover (ComingUp.tsx). */
+
+.comingUp {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  margin-top: 40px;
+}
+
+/* A search is on: its results take the page (SearchSection sets data-searching). */
+.discover:has([data-searching]) .comingUp {
+  display: none;
+}
+
+.title {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gr-line2);
+  font-size: 32px;
+}
+
+.festivals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  column-gap: 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.festival {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--gr-line);
+  color: var(--gr-tx);
+}
+
+.festival:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.meta {
+  color: var(--gr-tx2);
+}
+
+.name {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.place {
+  font-size: 14px;
+  color: var(--gr-tx3);
+}
+
+.artists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 16px 0 0;
+}
+
+@media (max-width: 640px) {
+  .comingUp {
+    gap: 36px;
+    margin-top: 28px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .name {
+    font-size: 22px;
+  }
+}

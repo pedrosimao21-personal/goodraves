@@ -10,14 +10,13 @@
 import { toIsoDate } from "@/lib/dates";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { withRetry } from "@/lib/retry";
-import { EMPTY_RA_ARTIST_DETAILS, RA_ARTIST_DETAIL_FIELDS, parseRAArtistDetails, type RAArtistDetails } from "./artist-details";
 
 const RETRY_OPTIONS = { retries: 2, baseDelayMs: 300 };
 export const RA_GRAPHQL_URL = "https://ra.co/graphql";
 export const RA_USER_AGENT = "Mozilla/5.0";
 const RA_EVENTS_BASE_URL = "https://ra.co/events";
 export const RA_ARTIST_BASE_URL = "https://ra.co/dj";
-const MAX_UPCOMING_EVENTS = 10;
+export const MAX_UPCOMING_EVENTS = 10;
 
 const SEARCH_EVENTS_QUERY = `
   query SEARCH_EVENTS($title: MatchFilterInputDtoInput) {
@@ -243,113 +242,4 @@ export async function fetchRArtistEvents(raArtistId: string): Promise<RAUpcoming
     console.error(`[ra/client] Failed to fetch events for RA artist ${raArtistId}:`, err);
     return [];
   }
-}
-
-// ── Artist Lookup by Name (Slug) ───────────────────────────────────────────
-
-const GET_ARTIST_BY_SLUG_QUERY = `
-  query GET_ARTIST_BY_SLUG($slug: String!) {
-    artist(slug: $slug) {
-      id
-      name
-      image
-      ${RA_ARTIST_DETAIL_FIELDS}
-      country {
-        name
-        urlCode
-      }
-      events(type: LATEST, limit: 10) {
-        id
-        title
-        date
-        startTime
-        venue {
-          name
-          area {
-            name
-          }
-        }
-      }
-    }
-  }
-`;
-
-/** Bio, follower count and related artists come along too: see artist-details.ts. */
-export type RArtistData = RAArtistDetails & {
-  raArtistId: string | null;
-  /** The artist's name as RA spells it, to verify the slug lookup found the same artist. */
-  name: string | null;
-  /** RA's curated square profile photo, when the artist has one. */
-  imageUrl: string | null;
-  countryCode: string | null;
-  countryName: string | null;
-  events: RAUpcomingEvent[];
-};
-
-/**
- * RA's slug for a name: lower-case letters and digits only, accents folded
- * ("Charlotte de Witte" -> "charlottedewitte", "Patrice Bäumel" -> "patricebaumel").
- */
-export function raSlugFor(name: string): string {
-  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-/**
- * Fetch artist data from RA by name (converted to slug): RA artist ID, country, photo,
- * upcoming events, bio, followers and related artists, in a single call.
- * An artist RA doesn't have gives an empty result; a failed request THROWS, so a caller
- * never mistakes an outage for "not on RA" and overwrites stored data with nothing.
- */
-export async function fetchRArtistByName(artistName: string): Promise<RArtistData> {
-  const slug = raSlugFor(artistName);
-  const json = await withRetry(async () => {
-    const res = await fetchWithTimeout(RA_GRAPHQL_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": RA_USER_AGENT,
-        "Referer": `${RA_ARTIST_BASE_URL}/${slug}`,
-      },
-      body: JSON.stringify({
-        query: GET_ARTIST_BY_SLUG_QUERY,
-        variables: { slug },
-      }),
-    });
-    if (!res.ok) throw new Error(`RA API returned ${res.status} for artist slug ${slug}`);
-    return res.json();
-  }, RETRY_OPTIONS);
-
-  const artistData = json?.data?.artist;
-  if (!artistData && json?.errors?.length) {
-    throw new Error(`RA API error for artist slug ${slug}: ${json.errors[0]?.message ?? "unknown"}`);
-  }
-  // Not on RA ({ artist: null }) - normal for lesser-known artists.
-  if (!artistData) return { ...EMPTY_RA_ARTIST_DETAILS, raArtistId: null, name: null, imageUrl: null, countryCode: null, countryName: null, events: [] };
-
-  return {
-    raArtistId: String(artistData.id),
-    name: artistData.name ?? null,
-    imageUrl: artistData.image ?? null,
-    countryCode: artistData.country?.urlCode ?? null,
-    countryName: artistData.country?.name ?? null,
-    events: toUpcomingEvents(artistData.events),
-    ...parseRAArtistDetails(artistData),
-  };
-}
-
-/** RA's events from today on, capped at MAX_UPCOMING_EVENTS. */
-function toUpcomingEvents(events: any[] | null | undefined): RAUpcomingEvent[] {
-  const todayStr = toIsoDate(new Date());
-  return (events ?? [])
-    .filter((e: any) => e?.id && e.date && e.date.slice(0, 10) >= todayStr)
-    .slice(0, MAX_UPCOMING_EVENTS)
-    .map((e: any): RAUpcomingEvent => ({
-      id: String(e.id),
-      title: e.title ?? "Untitled Event",
-      date: e.date.slice(0, 10),
-      startTime: e.startTime ?? null,
-      venue: e.venue?.name ?? null,
-      city: e.venue?.area?.name ?? null,
-      raUrl: `https://ra.co/events/${e.id}`,
-    }));
 }

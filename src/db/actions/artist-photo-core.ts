@@ -1,15 +1,12 @@
 import { db } from "@/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { artists } from "@/db/schema";
-import { foldArtistName } from "@/lib/lineup-name";
 import { toIsoDate } from "@/lib/dates";
 import { sleep } from "@/lib/retry";
-import {
-  lookupRAArtistById,
-  lookupRAArtistBySlug,
-  raSlugFor,
-  type RAArtistProfile,
-} from "@/services/ra/artist-profile";
+import { isRaImageThere } from "@/services/ra/artist-image";
+import type { RAArtistProfile } from "@/services/ra/artist-profile";
+import { raProfileFieldsFromLookup } from "./artist-ra-profile-core";
+import { findRaArtist, type FoundBy, type LineupCache } from "./ra-artist-finder-core";
 import {
   RA_PHOTO_RECHECK_DAYS,
   RA_PHOTO_REQUEST_DELAY_MS,
@@ -22,8 +19,8 @@ import {
  * Spotify name search: Spotify is a music catalogue (many underground DJs are
  * missing or share a name with a famous musician), while RA's artist ids come
  * straight from real event lineups. Order of preference: an admin's manual
- * photo (locked, never replaced) > RA > Spotify > nothing. RA is only trusted
- * when the profile's name matches ours.
+ * photo (locked, never replaced) > RA > Spotify > nothing. How the RA artist is
+ * found, and when one is trusted: ra-artist-finder-core.ts.
  */
 
 export type PhotoArtist = {
@@ -37,64 +34,62 @@ export type PhotoArtist = {
 
 export type PhotoOutcome =
   /** RA photo applied; `replaced` = it took the place of an existing (Spotify) photo. */
-  | { status: "photo"; imageUrl: string; replaced: boolean; raArtistId: string }
+  | { status: "photo"; imageUrl: string; replaced: boolean; profile: RAArtistProfile; foundBy: FoundBy }
   /** On RA, name matches, but RA has no photo for them. */
-  | { status: "ra-no-photo"; raArtistId: string }
+  | { status: "ra-no-photo"; profile: RAArtistProfile; foundBy: FoundBy }
   | { status: "not-on-ra" }
-  /** RA has an artist at that slug/id, but under a different name: not used. */
+  /** RA only has artists we can't be sure are this one: not used. */
   | { status: "name-mismatch"; raName: string | null }
   | { status: "locked" }
   /** The RA request failed: nothing is recorded, so it is retried later. */
   | { status: "error"; error: unknown };
 
-function isSameName(ours: string, theirs: string | null): boolean {
-  return theirs !== null && foldArtistName(ours) === foldArtistName(theirs);
-}
-
-async function lookupProfile(artist: PhotoArtist) {
-  return artist.raArtistId ? lookupRAArtistById(artist.raArtistId) : lookupRAArtistBySlug(raSlugFor(artist.name));
-}
-
-function describeLookup(artist: PhotoArtist, profile: RAArtistProfile): PhotoOutcome {
-  if (!isSameName(artist.name, profile.name)) return { status: "name-mismatch", raName: profile.name };
-  if (!profile.imageUrl) return { status: "ra-no-photo", raArtistId: profile.raArtistId };
-  return {
-    status: "photo",
-    imageUrl: profile.imageUrl,
-    replaced: artist.imageUrl !== null && artist.imageUrl !== profile.imageUrl,
-    raArtistId: profile.raArtistId,
-  };
-}
-
 /** What RA says about this artist, without touching the database. */
-export async function previewRaPhoto(artist: PhotoArtist): Promise<PhotoOutcome> {
+export async function previewRaPhoto(artist: PhotoArtist, lineups?: LineupCache): Promise<PhotoOutcome> {
   if (artist.imageLocked) return { status: "locked" };
-  const lookup = await lookupProfile(artist);
-  if (lookup.status === "error") return { status: "error", error: lookup.error };
-  if (lookup.status === "missing") return { status: "not-on-ra" };
-  return describeLookup(artist, lookup.profile);
+  const found = await findRaArtist(artist, lineups);
+  if (found.status === "error") return { status: "error", error: found.error };
+  if (found.status === "missing") return { status: "not-on-ra" };
+  if (found.status === "unsure") return { status: "name-mismatch", raName: found.raName };
+
+  const { profile, foundBy } = found;
+  const hasPhoto = profile.imageUrl !== null && (profile.imageUrl === artist.imageUrl || (await isRaImageThere(profile.imageUrl)));
+  if (!profile.imageUrl || !hasPhoto) return { status: "ra-no-photo", profile, foundBy };
+  const replaced = artist.imageUrl !== null && artist.imageUrl !== profile.imageUrl;
+  return { status: "photo", imageUrl: profile.imageUrl, replaced, profile, foundBy };
+}
+
+/**
+ * The RA columns when the artist found isn't the one we had stored: everything the old id
+ * brought in (somebody else's events and country) makes way, and the page refresh fetches
+ * the right events on its next visit.
+ */
+function fieldsForNewRaId(artist: PhotoArtist, profile: RAArtistProfile): Partial<typeof artists.$inferInsert> {
+  if (profile.raArtistId === artist.raArtistId) return {};
+  return {
+    raArtistId: profile.raArtistId,
+    countryCode: profile.countryCode,
+    countryName: profile.countryName,
+    raUpcomingEvents: null,
+    raEventsFetchedAt: null,
+    ...raProfileFieldsFromLookup(artist, { raArtistId: profile.raArtistId, name: profile.name, ...profile.details }),
+  };
 }
 
 /** Records the outcome. `image_locked = false` in each WHERE, so an admin's fix made meanwhile always wins. */
 async function persistOutcome(artist: PhotoArtist, outcome: PhotoOutcome, now: Date): Promise<void> {
   if (outcome.status === "error" || outcome.status === "locked") return;
-  const notLocked = and(eq(artists.id, artist.id), eq(artists.imageLocked, false));
-
-  if (outcome.status === "photo") {
-    await db
-      .update(artists)
-      .set({ imageUrl: outcome.imageUrl, imageSource: "ra", raArtistId: outcome.raArtistId, raPhotoCheckedAt: now })
-      .where(notLocked);
-  } else if (outcome.status === "ra-no-photo") {
-    await db.update(artists).set({ raArtistId: outcome.raArtistId, raPhotoCheckedAt: now }).where(notLocked);
-  } else {
-    await db.update(artists).set({ raPhotoCheckedAt: now }).where(notLocked);
-  }
+  const photo = outcome.status === "photo" ? { imageUrl: outcome.imageUrl, imageSource: "ra" } : {};
+  const identity = "profile" in outcome ? fieldsForNewRaId(artist, outcome.profile) : {};
+  await db
+    .update(artists)
+    .set({ ...identity, ...photo, raPhotoCheckedAt: now })
+    .where(and(eq(artists.id, artist.id), eq(artists.imageLocked, false)));
 }
 
 /** Looks the artist up on RA and, unless `isDryRun`, stores what it found. */
-export async function applyRaPhoto(artist: PhotoArtist, opts: { isDryRun?: boolean } = {}): Promise<PhotoOutcome> {
-  const outcome = await previewRaPhoto(artist);
+export async function applyRaPhoto(artist: PhotoArtist, opts: { isDryRun?: boolean; lineups?: LineupCache } = {}): Promise<PhotoOutcome> {
+  const outcome = await previewRaPhoto(artist, opts.lineups);
   if (!opts.isDryRun) await persistOutcome(artist, outcome, new Date());
   return outcome;
 }
@@ -120,6 +115,20 @@ export async function selectPhotoCandidates(limit: number): Promise<PhotoArtist[
               WHERE fa.artist_id = a.id AND coalesce(f.end_date, f.date) >= ${today}) DESC,
       (a.ra_artist_id IS NOT NULL) DESC,
       a.id
+    LIMIT ${limit}`);
+  return result.rows as PhotoArtist[];
+}
+
+/** Artists on lineups still to come that have no photo, whether or not RA was tried before. */
+export async function selectUpcomingWithoutPhoto(limit: number): Promise<PhotoArtist[]> {
+  const today = toIsoDate(new Date());
+  const result = await db.execute(sql`
+    SELECT ${PHOTO_COLUMNS} FROM artists a
+    JOIN festival_artists fa ON fa.artist_id = a.id
+    JOIN festivals f ON f.id = fa.festival_id
+    WHERE NOT a.image_locked AND a.image_url IS NULL AND coalesce(f.end_date, f.date) >= ${today}
+    GROUP BY a.id
+    ORDER BY count(*) DESC, a.id
     LIMIT ${limit}`);
   return result.rows as PhotoArtist[];
 }
@@ -151,8 +160,8 @@ function tally(summary: PhotoBackfillSummary, outcome: PhotoOutcome): void {
 
 function describeOutcome(artist: PhotoArtist, outcome: PhotoOutcome): string {
   switch (outcome.status) {
-    case "photo": return `${outcome.replaced ? "REPLACE" : "NEW    "} "${artist.name}" -> ${outcome.imageUrl}`;
-    case "name-mismatch": return `MISMATCH "${artist.name}" vs RA "${outcome.raName}" (not used)`;
+    case "photo": return `${outcome.replaced ? "REPLACE" : "NEW    "} "${artist.name}" = RA "${outcome.profile.name}" #${outcome.profile.raArtistId} (${outcome.foundBy}${artist.raArtistId && artist.raArtistId !== outcome.profile.raArtistId ? `, was #${artist.raArtistId}` : ""}) -> ${outcome.imageUrl}`;
+    case "name-mismatch": return `UNSURE "${artist.name}" vs RA "${outcome.raName}" (not used)`;
     case "ra-no-photo": return `NO PHOTO ON RA "${artist.name}"`;
     case "not-on-ra": return `NOT ON RA "${artist.name}"`;
     case "error": return `ERROR "${artist.name}": ${String(outcome.error)}`;
@@ -169,17 +178,21 @@ function describeOutcome(artist: PhotoArtist, outcome: PhotoOutcome): string {
 export async function runArtistPhotoBackfill(opts: {
   limit: number;
   isDryRun?: boolean;
+  /** Only artists on upcoming lineups without a photo, ignoring the recheck window. */
+  isMissingOnly?: boolean;
   deadlineMs?: number;
   log?: (line: string) => void;
 }): Promise<PhotoBackfillSummary> {
   const log = opts.log ?? (() => undefined);
   const startedAt = Date.now();
   const summary = emptySummary();
+  const lineups: LineupCache = new Map();
+  const candidates = opts.isMissingOnly ? await selectUpcomingWithoutPhoto(opts.limit) : await selectPhotoCandidates(opts.limit);
   let consecutiveErrors = 0;
 
-  for (const artist of await selectPhotoCandidates(opts.limit)) {
+  for (const artist of candidates) {
     if (opts.deadlineMs !== undefined && Date.now() - startedAt > opts.deadlineMs) break;
-    const outcome = await applyRaPhoto(artist, { isDryRun: opts.isDryRun });
+    const outcome = await applyRaPhoto(artist, { isDryRun: opts.isDryRun, lineups });
     summary.checked += 1;
     tally(summary, outcome);
     log(describeOutcome(artist, outcome));
@@ -208,9 +221,10 @@ export async function ensureRaPhotos(names: string[]): Promise<Map<string, strin
     SELECT ${PHOTO_COLUMNS} FROM artists a
     WHERE ${IS_DUE} AND lower(a.name) IN (${sql.join(names.map((name) => sql`${name.toLowerCase()}`), sql`, `)})`)).rows as PhotoArtist[];
 
+  const lineups: LineupCache = new Map();
   for (let i = 0; i < due.length; i += RA_PHOTO_ON_DEMAND_CONCURRENCY) {
     const chunk = due.slice(i, i + RA_PHOTO_ON_DEMAND_CONCURRENCY);
-    const outcomes = await Promise.all(chunk.map((artist) => applyRaPhoto(artist)));
+    const outcomes = await Promise.all(chunk.map((artist) => applyRaPhoto(artist, { lineups })));
     outcomes.forEach((outcome, index) => {
       if (outcome.status === "photo") found.set(chunk[index].name.toLowerCase(), outcome.imageUrl);
     });

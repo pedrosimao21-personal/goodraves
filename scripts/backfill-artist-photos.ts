@@ -6,14 +6,15 @@
  * haven't been tried within the recheck window: those in upcoming lineups
  * first, ones whose RA id is already known first within that. An artist's RA
  * profile is only used when its name matches ours; admin-locked photos are
- * never touched. Each artist it settles is stamped, so a run can simply be
+ * never touched. With --missing it instead takes every artist on an upcoming lineup that
+ * has no photo, also those tried recently. Each artist it settles is stamped, so a run can be
  * repeated to continue (the daily maintenance cron does the same in batches).
  *
  * Always run with --dry-run first: it prints what would change and writes nothing.
  *
  * Usage (needs DATABASE_URL):
- *   npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts --dry-run [--limit N]
- *   npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts [--limit N]
+ *   npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts --dry-run [--missing] [--limit N]
+ *   npx tsx --env-file=.env.local scripts/backfill-artist-photos.ts [--missing] [--limit N]
  */
 
 export {};
@@ -33,6 +34,7 @@ async function main() {
   const summary = await runArtistPhotoBackfill({
     limit: readNumberArg("--limit") ?? DEFAULT_LIMIT,
     isDryRun: IS_DRY_RUN,
+    isMissingOnly: process.argv.includes("--missing"),
     log: (line) => console.log(`${prefix}${line}`),
   });
 

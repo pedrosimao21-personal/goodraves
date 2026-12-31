@@ -9,10 +9,11 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { artists, genres, artistGenres } from "@/db/schema";
 import { spotifySearchArtist, spotifyGetArtistAlbums } from "@/services/spotify/client";
 import { spotifySearchArtistTopTracks, type SpotifyTopTrack } from "@/services/spotify/artist-tracks";
-import { fetchRArtistByName, type RArtistData, type RAUpcomingEvent } from "@/services/ra/client";
+import type { RArtistData } from "@/services/ra/artist-lookup";
+import type { RAUpcomingEvent } from "@/services/ra/client";
 import { requireAuth, enforceRateLimit } from "./festival-helpers";
-import { canSpotifyReplacePhoto, raPhotoFieldsFromLookup, spotifyPhotoFields } from "./artist-image-guard";
-import { raProfileFieldsFromLookup } from "./artist-ra-profile-core";
+import { canSpotifyReplacePhoto, spotifyPhotoFields } from "./artist-image-guard";
+import { fetchRaDataFor, raFieldsFrom } from "./artist-ra-refresh-core";
 import { resolveSimilarArtists, type SimilarArtist, type SimilarArtistRef } from "./artist-similar-core";
 import type { ArtistCountry } from "@/services/spotify/artist-match";
 import { resolveSpotifyArtist } from "./spotify-verify-core";
@@ -186,7 +187,7 @@ export async function getArtistData(id: string): Promise<ArtistData | null> {
   const now = new Date();
   // One RA request gives the id, country, events, photo, bio, followers and related artists.
   // A failed request leaves the stored RA data as it is (null = nothing to write).
-  const raRequest = needsRAData ? fetchRArtistByName(row.name).catch((err) => {
+  const raRequest = needsRAData ? fetchRaDataFor(row).catch((err) => {
     console.error(`[artists] RA refresh failed for "${row.name}":`, err instanceof Error ? err.message : err);
     return null;
   }) : Promise.resolve(null);
@@ -235,18 +236,6 @@ function spotifyFieldsFrom(row: ArtistRow, update: SpotifyUpdate, now: Date): Pa
     ...(canSpotifyReplacePhoto(row) ? spotifyPhotoFields(update.image) : {}),
   };
   return fields;
-}
-
-function raFieldsFrom(row: ArtistRow, ra: RArtistData, now: Date): Partial<typeof artists.$inferInsert> {
-  return {
-    ...(ra.raArtistId ? { raArtistId: ra.raArtistId } : {}),
-    ...(ra.countryCode ? { countryCode: ra.countryCode, countryName: ra.countryName } : {}),
-    raUpcomingEvents: JSON.stringify(ra.events),
-    raEventsFetchedAt: now,
-    // RA's photo, bio, followers and related artists, when the profile found is this artist.
-    ...raPhotoFieldsFromLookup(row, ra, now),
-    ...raProfileFieldsFromLookup(row, ra),
-  };
 }
 
 async function fetchArtistGenres(artistId: string): Promise<string[]> {
@@ -351,6 +340,7 @@ export async function clearArtistCache(artistId: string): Promise<void> {
     raArtistId: null,
     raUpcomingEvents: null,
     raEventsFetchedAt: null,
+    raPhotoCheckedAt: null,
     raBio: null,
     raFollowers: null,
     raRelatedArtists: null,

@@ -173,10 +173,10 @@ export async function fetchRAEventCore(
     await persistLineup(festivalId, lineupEntries);
 
     // Persist RA artist IDs for any entries that have them and are now in the DB.
-    // Only update rows where ra_artist_id is currently null so we don't clobber
-    // manually-corrected data.
+    // Fills in a missing id, and corrects a different one that never led to an RA photo (a
+    // guess from the name that found somebody else). An admin's fix is left alone.
     const namesWithRaId = Object.entries(raArtistIds)
-      .filter(([, id]) => id !== null)
+      .filter(([, id]) => id !== null && id !== "0")
       .map(([name, id]) => ({ name, raArtistId: id! }));
 
     if (namesWithRaId.length > 0) {
@@ -184,19 +184,19 @@ export async function fetchRAEventCore(
       // rather than seq-scanning artists (there is no btree on the raw name).
       const lowerArtistNames = namesWithRaId.map((e) => e.name.toLowerCase());
       const existingRows = await db
-        .select({ id: artists.id, name: artists.name, raArtistId: artists.raArtistId })
+        .select({ id: artists.id, name: artists.name, raArtistId: artists.raArtistId, imageSource: artists.imageSource, imageLocked: artists.imageLocked })
         .from(artists)
         .where(inArray(sql`lower(${artists.name})`, lowerArtistNames));
 
       const rowsToUpdate = existingRows
-        .filter((row) => row.raArtistId === null)
+        .filter((row) => row.raArtistId === null || (row.imageSource !== "ra" && !row.imageLocked))
         .map((row) => {
           // Matched case-insensitively to stay consistent with the query above:
           // RA's casing of a lineup name can differ from the stored casing.
           const entry = namesWithRaId.find(
             (e) => e.name.toLowerCase() === row.name.toLowerCase()
           );
-          return entry ? { id: row.id, name: row.name, raArtistId: entry.raArtistId } : null;
+          return entry && entry.raArtistId !== row.raArtistId ? { id: row.id, name: row.name, raArtistId: entry.raArtistId } : null;
         })
         .filter((r): r is { id: string; name: string; raArtistId: string } => r !== null);
 
@@ -205,7 +205,7 @@ export async function fetchRAEventCore(
         // were just read from the DB).
         await db.insert(artists).values(rowsToUpdate).onConflictDoUpdate({
           target: artists.id,
-          set: { raArtistId: sql`excluded.ra_artist_id` },
+          set: { raArtistId: sql`excluded.ra_artist_id`, raPhotoCheckedAt: null, raEventsFetchedAt: null },
         });
       }
     }

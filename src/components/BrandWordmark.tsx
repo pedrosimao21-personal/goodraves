@@ -1,0 +1,57 @@
+import styles from './BrandWordmark.module.css'
+
+// The letters around the meters: Big Shoulders 800 (optical size 72) as outlines, 1 em = 1000
+// units with the baseline at y = 800, so the logo needs no web font to look right.
+const LETTER_G = 'M239 810Q168 810 125 790Q82 771 62 729Q42 688 40 619Q38 573 37 517Q37 461 37 402Q37 344 37 288Q38 233 40 188Q42 116 63 73Q84 30 126 10Q169 -10 239 -10Q338 -10 383 35Q429 79 435 181Q436 206 436 238Q436 271 435 297L297 297Q299 267 299 226Q299 185 297 155Q296 130 281 116Q266 103 239 103Q209 103 193 116Q178 130 177 155Q174 211 173 273Q172 335 172 400Q172 464 173 526Q174 589 177 644Q178 670 193 684Q209 698 239 698Q268 698 285 684Q303 670 304 644Q305 631 305 610Q306 590 305 570Q305 550 304 537L247 537L247 418L438 418Q440 462 440 516Q439 570 437 619Q432 721 386 765Q340 810 239 810Z'
+const LETTERS_RAVES =
+  'M2027 800L2027 0L2209 0Q2315 0 2362 43Q2409 86 2412 186Q2413 216 2413 239Q2414 263 2413 287Q2413 311 2412 340Q2410 402 2391 442Q2372 481 2331 502L2424 800L2278 800L2202 525L2165 525L2165 800ZM2165 404L2209 404Q2241 404 2257 389Q2273 374 2275 347Q2276 320 2277 291Q2277 263 2277 234Q2276 205 2275 178Q2273 150 2257 136Q2241 121 2209 121L2165 121ZM2474 800L2582 0L2801 0L2908 800L2767 800L2750 623L2633 623L2616 800ZM2646 502L2737 502L2719 326L2705 121L2677 121L2664 326ZM3015 800L2904 0L3046 0L3103 408L3114 679L3142 679L3152 408L3209 0L3351 0L3239 800ZM3425 800L3425 0L3753 0L3753 121L3562 121L3562 333L3743 333L3743 454L3562 454L3562 679L3753 679L3753 800ZM4022 810Q3919 810 3875 765Q3830 721 3826 619Q3826 601 3826 581Q3826 561 3827 540Q3827 520 3830 502L3959 502Q3957 539 3956 576Q3956 613 3959 644Q3961 670 3977 684Q3992 698 4022 698Q4053 698 4066 684Q4080 670 4083 644Q4085 626 4086 608Q4086 590 4086 573Q4085 555 4083 536Q4081 513 4070 494Q4060 476 4035 470L3958 450Q3907 437 3878 412Q3849 388 3837 352Q3824 315 3822 266Q3822 242 3822 222Q3822 201 3822 180Q3825 112 3845 71Q3865 29 3908 10Q3951 -10 4022 -10Q4123 -10 4168 35Q4213 79 4217 181Q4218 203 4218 235Q4217 268 4216 297L4084 297Q4085 261 4086 226Q4086 190 4085 155Q4084 130 4068 116Q4051 103 4022 103Q3992 103 3977 116Q3963 130 3960 155Q3957 182 3957 210Q3957 238 3960 266Q3962 289 3973 307Q3984 324 4011 331L4078 347Q4132 360 4162 385Q4193 410 4206 448Q4219 485 4221 536Q4222 550 4222 564Q4222 578 4221 591Q4221 605 4220 619Q4216 721 4172 765Q4127 810 4022 810Z'
+
+const SEGMENT_HEIGHT = 65
+const SEGMENT_PITCH = 87
+const SEGMENT_COUNT = 6
+const LOWEST_SEGMENT_TOP = 585
+
+type MeterLetter = { x: number; litSegments: number; outline: React.ReactNode; topSegment: string; bottomSegment: string; width: number }
+
+const O_SHAPE = {
+  outline: <rect x="60" y="60" width="290" height="680" rx="140" />,
+  topSegment: 'M150 215V205A55 55 0 0 1 260 205V215Z',
+  bottomSegment: 'M150 585H260V595A55 55 0 0 1 150 595Z',
+  width: 110,
+}
+const D_SHAPE = {
+  outline: <path d="M60 60H200A140 140 0 0 1 340 200V600A140 140 0 0 1 200 740H60Z" />,
+  topSegment: 'M150 215V150H200A50 50 0 0 1 250 200V215Z',
+  bottomSegment: 'M150 585H250V600A50 50 0 0 1 200 650H150Z',
+  width: 100,
+}
+
+const METER_LETTERS: MeterLetter[] = [
+  { ...O_SHAPE, x: 526, litSegments: 2 },
+  { ...O_SHAPE, x: 1026, litSegments: 5 },
+  { ...D_SHAPE, x: 1528, litSegments: 3 },
+]
+
+/** One segment of a meter, counted from the bottom; the end ones follow the letter's rounding. */
+function MeterSegment({ letter, index }: { letter: MeterLetter; index: number }) {
+  const className = index < letter.litSegments ? styles.lit : styles.unlit
+  if (index === 0) return <path className={className} d={letter.bottomSegment} />
+  if (index === SEGMENT_COUNT - 1) return <path className={className} d={letter.topSegment} />
+  return <rect className={className} x="150" y={LOWEST_SEGMENT_TOP - index * SEGMENT_PITCH} width={letter.width} height={SEGMENT_HEIGHT} />
+}
+
+/** The Goodraves logo: the name with an LED level meter in the O, O and D. Sized by its height. */
+export default function BrandWordmark({ className }: { className?: string }) {
+  return (
+    <svg className={`${styles.wordmark} ${className ?? ''}`} viewBox="0 0 4249 800" role="img" aria-label="Goodraves">
+      <path d={LETTER_G} />
+      {METER_LETTERS.map(letter => (
+        <g key={letter.x} transform={`translate(${letter.x} 0)`}>
+          <g className={styles.outline}>{letter.outline}</g>
+          {Array.from({ length: SEGMENT_COUNT }, (_, index) => <MeterSegment key={index} letter={letter} index={index} />)}
+        </g>
+      ))}
+      <path d={LETTERS_RAVES} />
+    </svg>
+  )
+}

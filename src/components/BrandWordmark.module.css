@@ -1,0 +1,22 @@
+/* The logo in the page's theme colours: light text with lime meters on dark, ink with olive on light. */
+
+.wordmark {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 120;
+}
+
+.lit {
+  fill: var(--gr-acc-ink);
+}
+
+.unlit {
+  fill: var(--gr-s3);
+}

@@ -30,16 +30,19 @@
 }
 
 .logoMark {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
+  /* On dark the tile melts into the bar: pull its padding out so the drawing lines up with the page. */
+  margin-left: -4px;
+}
+
+:global(:root[data-theme='light']) .logoMark {
+  margin-left: 0;
 }
 
 .logoWord {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 26px;
-  line-height: 1;
-  text-transform: uppercase;
+  height: 28px;
+  width: auto;
 }
 
 .links {
@@ -103,6 +106,44 @@
   }
 }
 
+/* Tablets: the logo, five links and two buttons only fit on one row with tighter spacing. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .inner {
+    padding: 0 20px;
+    gap: 20px;
+  }
+
+  .logo {
+    gap: 8px;
+  }
+
+  .logoMark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .logoWord {
+    height: 22px;
+  }
+
+  .links {
+    gap: 16px;
+  }
+
+  .link {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+}
+
+/* Up to an upright tablet there is only room for the icon. */
+@media (min-width: 640px) and (max-width: 819px) {
+  .logoWord {
+    display: none;
+  }
+}
+
 /* ── Mobile tab bar ── */
 .tabBar {
   display: none;
@@ -114,13 +155,17 @@
     padding: 0 12px 0 20px;
   }
 
+  .logo {
+    gap: 7px;
+  }
+
   .logoMark {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
   }
 
   .logoWord {
-    font-size: 22px;
+    height: 20px;
   }
 
   .links {
@@ -172,5 +217,12 @@
   .tabActive {
     color: var(--gr-tx);
     border-top-color: var(--gr-tx);
+  }
+}
+
+/* The narrowest phones: the name alone, so Log in and Register still fit. */
+@media (max-width: 359px) {
+  .logoMark {
+    display: none;
   }
 }

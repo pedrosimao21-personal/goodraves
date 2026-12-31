@@ -61,7 +61,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'Goodraves',
   description: 'Goodraves – discover raves & festivals, track what you attended, rate the DJs you saw.',
-  // The faders mark on lime. favicon.ico carries 16/32/48 px (Google wants a
+  // The headphones G on a dark tile. favicon.ico carries 16/32/48 px (Google wants a
   // multiple of 48 for search results), icon.svg is for browsers that take SVG,
   // and the PNGs are all rendered by scripts/generate-brand-icons.mjs
   // (iOS ignores SVG touch icons).

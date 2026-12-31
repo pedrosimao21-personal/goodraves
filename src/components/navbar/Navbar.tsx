@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import { useUserData } from '@/context/UserDataContext'
 import { RefreshIcon } from '@/components/icons'
 import BrandMark from '@/components/BrandMark'
+import BrandWordmark from '@/components/BrandWordmark'
 import AccountMenu from './AccountMenu'
 import { NAV_ITEMS, isNavItemActive } from './nav-items'
 import styles from './Navbar.module.css'
@@ -22,9 +23,9 @@ export default function Navbar() {
     <>
       <header className={styles.bar}>
         <div className={styles.inner}>
-          <Link href="/" className={styles.logo}>
+          <Link href="/" className={styles.logo} aria-label="Goodraves home">
             <BrandMark className={styles.logoMark} />
-            <span className={styles.logoWord}>Goodraves</span>
+            <BrandWordmark className={styles.logoWord} />
           </Link>
 
           <nav className={styles.links} aria-label="Main">

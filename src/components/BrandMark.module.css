@@ -1,4 +1,4 @@
-/* The brand mark in the page's theme colours (public/icon.svg is the fixed-colour master). */
+/* The brand mark. Fixed colours, not theme tokens: it is the app icon, dark in both themes. */
 
 .mark {
   display: block;
@@ -6,17 +6,19 @@
 }
 
 .tile {
-  fill: var(--gr-acc);
+  fill: #0b0b0c;
 }
 
-.faders {
-  fill: var(--gr-on-acc);
+.band {
+  fill: none;
+  stroke: #f2f0ea;
+  stroke-width: 2.4;
 }
 
-:global(:root[data-theme='light']) .tile {
-  fill: var(--gr-tx);
+.cups {
+  fill: #d4ff3f;
 }
 
-:global(:root[data-theme='light']) .faders {
-  fill: var(--gr-acc);
+.letter {
+  fill: #f2f0ea;
 }

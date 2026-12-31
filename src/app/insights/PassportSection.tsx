@@ -4,12 +4,14 @@ import { useMemo, useRef, useState } from 'react'
 import { useUserData } from '@/context/UserDataContext'
 import RaverPassport from '@/components/RaverPassport'
 import { DownloadIcon } from '@/components/icons'
+import { captureCardAsPng } from '@/lib/capture-card'
 import type { AttendedEvent } from './use-insights-data'
 import styles from './Insights.module.css'
 
 const GENRES_PER_ARTIST = 4
 const TOP_ARTIST_COUNT = 5
-const CAPTURE_SCALE = 3
+// The card has its own fixed colours, so the image's background is fixed too.
+const CARD_BACKGROUND = '#f2f0ea'
 
 /** "Raver passport": pick a period and save the card as an image. Board: Insights. */
 export default function PassportSection({ attendedEvents }: { attendedEvents: AttendedEvent[] }) {
@@ -60,11 +62,9 @@ export default function PassportSection({ attendedEvents }: { attendedEvents: At
     if (!captureRef.current) return
     setSaveFailed(false)
     try {
-      const html2canvas = (await import('html2canvas')).default
-      // The card has its own fixed colours, so the canvas fill is fixed too.
-      const canvas = await html2canvas(captureRef.current, { backgroundColor: '#f2f0ea', scale: CAPTURE_SCALE, useCORS: true, logging: false })
+      const image = await captureCardAsPng(captureRef.current, CARD_BACKGROUND)
       const link = document.createElement('a')
-      link.href = canvas.toDataURL('image/png')
+      link.href = image
       link.download = 'My_Raver_Passport.png'
       link.click()
     } catch (err) {

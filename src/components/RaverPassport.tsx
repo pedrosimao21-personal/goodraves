@@ -2,6 +2,8 @@
 
 import { forwardRef } from 'react'
 import { normalizeLocation } from '@/utils/location-normalizer'
+import BrandMark from './BrandMark'
+import BrandWordmark from './BrandWordmark'
 import styles from './RaverPassport.module.css'
 
 const RANK_DIGITS = 2
@@ -38,8 +40,8 @@ const RaverPassport = forwardRef<HTMLDivElement, {
     <div ref={ref} className={styles.card}>
       <div className={styles.band}>
         <span className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden="true" />
-          <span className={`display ${styles.brandName}`}>Goodraves</span>
+          <BrandMark className={styles.brandMark} />
+          <BrandWordmark className={styles.brandName} />
         </span>
         <span className="mono">{periodLabel} edition</span>
       </div>

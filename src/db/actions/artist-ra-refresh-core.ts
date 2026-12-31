@@ -20,6 +20,8 @@ async function findRaData(row: ArtistRow): Promise<RArtistData> {
     const byId = await fetchRArtistById(row.raArtistId);
     if (byId.raArtistId && isOurs(row, byId)) return byId;
   }
+  // A locked artist without an RA id was settled by hand as "not the RA artist by that name".
+  if (row.imageLocked && !row.raArtistId) return NOT_ON_RA;
   const byName = await fetchRArtistByName(row.name);
   return isSameRaNameWithoutSuffix(row.name, byName.name) ? byName : NOT_ON_RA;
 }

@@ -8,6 +8,7 @@ import FollowButton from '@/components/FollowButton'
 import RatingSquares from '@/components/rating/RatingSquares'
 import { ArrowLeftIcon, ExternalIcon } from '@/components/icons'
 import { formatNameList } from '@/lib/following-display'
+import { raArtistUrl } from '@/lib/ra-artist-url'
 import { formatFollowers } from './format-counts'
 import styles from './ArtistHeader.module.css'
 
@@ -58,7 +59,7 @@ export default function ArtistHeader({ displayName, artist, averageRating, seenC
   const links = [
     artist?.spotifyId ? { label: 'Spotify', href: `https://open.spotify.com/artist/${artist.spotifyId}` } : null,
     artist?.lastfmId ? { label: 'Last.fm', href: `https://www.last.fm/music/${encodeURIComponent(artist.name)}` } : null,
-    { label: 'Resident Advisor', href: `https://ra.co/dj/${displayName.toLowerCase().replace(/\s+/g, '')}` },
+    { label: 'Resident Advisor', href: raArtistUrl(artist?.raArtistId, displayName) },
   ].filter((link): link is { label: string; href: string } => link !== null)
 
   return (
